@@ -1375,15 +1375,8 @@ export function CustomersScreen({
               onSwipeLeft={() => setSwipedCustomerId(cust.id)}
               onSwipeRight={() => setSwipedCustomerId(null)}
               onSelect={() => {
-                if (cust.isProspect) {
-                  setDetailCustomer(cust);
-                  return;
-                }
-                if (onSelectCustomer) {
-                  onSelectCustomer(cust);
-                } else {
-                  notify(`Selected ${cust.name}`);
-                }
+                setSwipedCustomerId(null);
+                setDetailCustomer(cust);
               }}
               onVisit={() => {
                 setSwipedCustomerId(null);
