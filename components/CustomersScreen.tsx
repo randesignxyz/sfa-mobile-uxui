@@ -403,6 +403,24 @@ export const initialCustomers: Customer[] = [
     isProspect: true,
     address: 'St 271, Sangkat Boeng Tumpun, Phnom Penh',
     distanceMeters: 250,
+    shippingAddresses: [
+      {
+        id: 'p-1-address-1',
+        address: 'St 271, Sangkat Boeng Tumpun, Phnom Penh',
+        isDefault: true,
+        distanceMeters: 250,
+      },
+      {
+        id: 'p-1-address-2',
+        address: '#45, St 598, Sangkat Tuol Sangkae 2, Khan Russey Keo, Phnom Penh',
+        distanceMeters: 4200,
+      },
+      {
+        id: 'p-1-address-3',
+        address: 'Warehouse #12, St 2004, Sangkat Kakab 1, Khan Por Sen Chey, Phnom Penh',
+        distanceMeters: 6800,
+      },
+    ],
   },
   {
     id: 'p-2',

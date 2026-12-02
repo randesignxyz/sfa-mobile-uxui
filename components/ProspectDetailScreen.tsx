@@ -3,7 +3,7 @@
 import './ProspectDetailScreen.css';
 import Image from 'next/image';
 import { useRef, useState } from 'react';
-import { ArrowLeft, ImageIcon, Map, MapPin, Phone, Store, UserRound, Paperclip, Plus, FileText, X } from 'lucide-react';
+import { ArrowLeft, Car, ImageIcon, Map, MapPin, Phone, Store, UserRound, Paperclip, Plus, FileText, X } from 'lucide-react';
 import type { Customer } from './CustomersScreen';
 import { DeviceStatusBar } from './DeviceStatusBar';
 
@@ -21,6 +21,12 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
   attachments: ProspectAttachment[];
   onAttachmentsChange: (attachments: ProspectAttachment[]) => void;
 }) {
+  const imageViewer = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
+  const openImage = (url: string, name: string) => {
+    setPreview({ url, name });
+    imageViewer.current?.showModal();
+  };
   const fileInput = useRef<HTMLInputElement>(null);
   const [attachmentError, setAttachmentError] = useState('');
   const [isReading, setIsReading] = useState(false);
@@ -46,7 +52,9 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
     }
   };
   const phoneUrl = `tel:${customer.phone.replace(/\s/g, '')}`;
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customer.address || customer.name)}`;
+  const shippingAddresses = customer.shippingAddresses?.length
+    ? customer.shippingAddresses
+    : [{ id: `${customer.id}-address`, address: customer.address || '', isDefault: true }];
   const businessRows = [
     ['Outlet code', customer.code],
     ['Customer type', customer.type],
@@ -69,13 +77,9 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
         <section className="prospect-detail-card" aria-labelledby="prospect-contact-heading">
           <h2 id="prospect-contact-heading"><UserRound size={18} aria-hidden="true" />Owner & contact</h2>
           <div className="prospect-contact-identity">
-            <div className="prospect-outlet-photo">
+            <button type="button" className="prospect-outlet-photo" disabled={!customer.image} aria-label={`View photo of ${customer.name}`} onClick={() => { if (customer.image) openImage(customer.image, customer.name); }}>
               {customer.image ? <Image src={customer.image} alt={`${customer.name} outlet`} width={80} height={80} unoptimized /> : <ImageIcon aria-hidden="true" size={32} />}
-            </div>
-            <div className="prospect-contact-name">
-              <h3>{customer.name}</h3>
-              <p lang="km">{customer.khmerName}</p>
-            </div>
+            </button>
           </div>
           <dl className="prospect-detail-fields">
             <div><dt>Owner English</dt><dd>{customer.ownerEnglish || customer.name}</dd></div>
@@ -91,11 +95,16 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
           </dl>
         </section>
 
-        <section className="prospect-detail-card prospect-address-card" aria-labelledby="prospect-address-heading">
-          <h2 id="prospect-address-heading"><MapPin size={18} aria-hidden="true" />Address</h2>
-          <p>{customer.address || 'No address provided'}</p>
-          {customer.address && <a href={mapUrl} target="_blank" rel="noreferrer">View on map<Map size={16} aria-hidden="true" /></a>}
-        </section>
+        {shippingAddresses.map((address, index) => (
+          <section key={address.id} className="prospect-detail-card prospect-address-card" aria-labelledby={`prospect-address-${index}`}>
+            <div className="prospect-address-heading">
+              <h2 id={`prospect-address-${index}`}><MapPin size={18} aria-hidden="true" />Address</h2>
+              <span className="prospect-shipping-badge"><Car size={12} aria-hidden="true" />Shipping{shippingAddresses.length > 1 && address.isDefault ? ' · Default' : ''}</span>
+            </div>
+            <p>{address.address || 'No address provided'}</p>
+            {address.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.address)}`} target="_blank" rel="noreferrer">View on map<Map size={16} aria-hidden="true" /></a>}
+          </section>
+        ))}
         <section className="prospect-detail-card" aria-labelledby="prospect-attachments-heading">
           <div className="prospect-attachments-heading">
             <h2 id="prospect-attachments-heading"><Paperclip size={18} aria-hidden="true" />Attachments <span>{attachments.length}</span></h2>
@@ -104,7 +113,12 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
           {attachments.length === 0 && <p className="prospect-attachment-note">No attachments yet.</p>}
           {attachments.length > 0 && <ul className="prospect-attachment-list">{attachments.map((attachment) => (
             <li key={attachment.id}>
-              <a href={attachment.url} download={attachment.name} aria-label={`Download ${attachment.name}`}>
+              <a href={attachment.url} download={attachment.name} aria-label={`${attachment.type.startsWith('image/') ? 'View' : 'Download'} ${attachment.name}`} onClick={(event) => {
+                if (attachment.type.startsWith('image/')) {
+                  event.preventDefault();
+                  openImage(attachment.url, attachment.name);
+                }
+              }}>
                 <span className="prospect-attachment-thumbnail">{attachment.type.startsWith('image/') ? <Image src={attachment.url} alt="" width={44} height={44} unoptimized /> : <FileText size={22} aria-hidden="true" />}</span>
                 <span className="prospect-attachment-description"><strong>{attachment.name}</strong><span>{attachment.type === 'application/pdf' ? 'PDF' : 'Image'} · {attachment.size < 1024 * 1024 ? `${Math.max(1, Math.round(attachment.size / 1024))} KB` : `${(attachment.size / (1024 * 1024)).toFixed(1)} MB`}</span></span>
               </a>
@@ -115,12 +129,18 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
             <Plus size={18} aria-hidden="true" />{isReading ? 'Adding…' : 'Add attachment'}
           </button>
           <p className="prospect-attachment-note">JPG, PNG, WebP or PDF · Up to 10 MB each</p>
-          <p className="prospect-attachment-note">Files stay in this session until you refresh.</p>
           {attachmentError && <p className="prospect-attachment-error" role="alert">{attachmentError}</p>}
         </section>
 
         <a className="prospect-photo-credits" href="/assets/customer-shop-credits.html" target="_blank" rel="noreferrer">Shop photo credits</a>
       </div>
+      <dialog ref={imageViewer} className="prospect-image-viewer" aria-labelledby="prospect-image-title" onClose={() => setPreview(null)}>
+        <div className="prospect-image-toolbar">
+          <h2 id="prospect-image-title">{preview?.name || 'Image preview'}</h2>
+          <button type="button" aria-label="Close image preview" onClick={() => imageViewer.current?.close()}><X size={22} /></button>
+        </div>
+        {preview && <Image src={preview.url} alt={preview.name} width={1200} height={1200} unoptimized className="prospect-image-full" />}
+      </dialog>
     </section>
   );
 }
