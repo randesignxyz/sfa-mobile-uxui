@@ -1,5 +1,7 @@
 'use client';
 
+import './CustomerCard.css';
+
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { ProspectDetailScreen, type ProspectAttachment } from './ProspectDetailScreen';
 import { CustomerVisitMapScreen } from './CustomerVisitMapScreen';

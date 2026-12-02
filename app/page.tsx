@@ -25,7 +25,7 @@ export type PrimaryTab =
   | 'Issue'
   | 'Photo Upload';
 
-export const PRIMARY_TABS: PrimaryTab[] = [
+const PRIMARY_TABS: PrimaryTab[] = [
   'Sales',
   'Record Stock',
   'Merchandise',

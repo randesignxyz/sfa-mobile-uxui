@@ -1,0 +1,71 @@
+/* Customer card badges, loaded with the customer screen. */
+.customer-top-right-actions {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 5;
+}
+
+.customer-top-right-actions .customer-cart-badge {
+  position: static;
+  top: auto;
+  right: auto;
+}
+
+.customer-gratis-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  border-radius: 9999px;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 140ms ease;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgba(217, 119, 6, 0.1);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.customer-gratis-badge:hover {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+  box-shadow: 0 2px 6px rgba(217, 119, 6, 0.16);
+  transform: translateY(-1px);
+}
+
+.customer-gratis-badge:active {
+  transform: scale(0.96);
+}
+
+.customer-gratis-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.customer-card-item:has(.customer-top-right-actions:has(.customer-gratis-badge)) .customer-card-details {
+  padding-right: 92px;
+}
+
+.customer-card-item:has(.customer-top-right-actions:has(.customer-cart-badge):has(.customer-gratis-badge)) .customer-card-details {
+  padding-right: 152px;
+}
+
+.customer-card-item:has(.customer-top-right-actions:not(:has(.customer-gratis-badge)):has(.customer-cart-badge)) .customer-card-details {
+  padding-right: 52px;
+}
+
+.customer-profile-button { padding: 0; border: 0; cursor: pointer; }
+.customer-profile-button:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+
+.customer-profile-button .customer-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; }
