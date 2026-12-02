@@ -12,6 +12,8 @@ import { formatMoney, formatQuantity } from '@/lib/format-number';
 import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { DeviceStatusBar } from '@/components/DeviceStatusBar';
 import { GlobalSettingsModal } from '@/components/GlobalSettingsModal';
+import { ReportsScreen } from '@/components/ReportsScreen';
+import { NavTab } from '@/components/BottomNavigation';
 
 type Category = 'All' | 'Vital' | 'Mee Chiet' | 'OM';
 export type PrimaryTab =
@@ -246,7 +248,7 @@ function HomeContent() {
     setDeviceModel,
     openGlobalSettings,
   } = useSettings();
-  const [activeNavTab, setActiveNavTab] = useState<'Home' | 'Visit' | 'Order' | 'Customer'>('Customer');
+  const [activeNavTab, setActiveNavTab] = useState<NavTab>('Customer');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer>(initialCustomers[4]); // Bun Sophear
   const [primaryTab, setPrimaryTab] = useState<PrimaryTab>('Sales');
   const [orderView, setOrderView] = useState<OrderView>('Sale Order');
@@ -380,13 +382,22 @@ function HomeContent() {
 
     if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 45) {
       if (deltaX < 0) {
-        // Swipe Left: switch to Customer screen when on Order catalog
+        // Swipe Left:
         if (activeNavTab === 'Order') {
           if (selectedCustomer && checkedInCustomerIds.includes(selectedCustomer.id)) {
             setActiveMapCustomer(selectedCustomer);
           } else {
             setActiveMapCustomer(null);
           }
+          setActiveNavTab('Customer');
+          notify('Swiped to Customers');
+        } else if (activeNavTab === 'Customer') {
+          setActiveNavTab('Reports');
+          notify('Swiped to Reports');
+        }
+      } else if (deltaX > 0) {
+        // Swipe Right:
+        if (activeNavTab === 'Reports') {
           setActiveNavTab('Customer');
           notify('Swiped to Customers');
         }
@@ -408,13 +419,22 @@ function HomeContent() {
 
     if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 45) {
       if (deltaX < 0) {
-        // Drag Left: switch to Customer screen when on Order catalog
+        // Drag Left:
         if (activeNavTab === 'Order') {
           if (selectedCustomer && checkedInCustomerIds.includes(selectedCustomer.id)) {
             setActiveMapCustomer(selectedCustomer);
           } else {
             setActiveMapCustomer(null);
           }
+          setActiveNavTab('Customer');
+          notify('Swiped to Customers');
+        } else if (activeNavTab === 'Customer') {
+          setActiveNavTab('Reports');
+          notify('Swiped to Reports');
+        }
+      } else if (deltaX > 0) {
+        // Drag Right:
+        if (activeNavTab === 'Reports') {
           setActiveNavTab('Customer');
           notify('Swiped to Customers');
         }
@@ -837,6 +857,12 @@ function HomeContent() {
               setIsFifteenMinAlertOpen(true);
             }}
           />
+        ) : activeNavTab === 'Reports' ? (
+          <ReportsScreen
+            onNavigateTab={setActiveNavTab}
+            activeNavTab={activeNavTab}
+            notify={notify}
+          />
         ) : (
           <div
             className={`order-catalog-screen-wrap ${shouldSlideToOrder ? 'slide-left-in' : ''}`}
@@ -1012,6 +1038,7 @@ function HomeContent() {
               <AddToCartScreen
                 product={selectedProductForCart}
                 customerId={selectedCustomer.id}
+                customerName={selectedCustomer.name}
                 initialTiers={productTiers[selectedProductForCart.id]}
                 initialPackQuantity={
                   cartLines.find(

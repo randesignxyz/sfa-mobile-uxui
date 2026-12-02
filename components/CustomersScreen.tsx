@@ -1,11 +1,14 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
+import { ProspectDetailScreen, type ProspectAttachment } from './ProspectDetailScreen';
 import { CustomerVisitMapScreen } from './CustomerVisitMapScreen';
 import { VisitLiveTimer } from './VisitLiveTimer';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import { formatQuantity } from '@/lib/format-number';
 import type { PromotionScheme } from './CartScreen';
+import { BottomNavigation, NavTab } from './BottomNavigation';
+import { TransactionTypeTag } from '@/components/ui/transaction-type-tag';
 
 export interface ShippingAddress {
   id: string;
@@ -13,6 +16,58 @@ export interface ShippingAddress {
   isDefault?: boolean;
   distanceMeters?: number;
 }
+
+export interface GratisItem {
+  id: string;
+  productName: string;
+  code: string;
+  quantity: number;
+  unit: string;
+  schemeType: string;
+  programName: string;
+  criteria: string;
+  image: string;
+  validUntil?: string;
+}
+
+export const DEFAULT_GRATIS_ITEMS: GratisItem[] = [
+  {
+    id: 'g-default-1',
+    productName: 'Vital 350 ml',
+    code: 'FG000013',
+    quantity: 5,
+    unit: 'Case',
+    schemeType: 'TDI',
+    programName: 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026',
+    criteria: 'Order ≥ 20 Cases → Get 5 Cases Free',
+    image: '/assets/vital-350.jpg',
+    validUntil: '31-Dec-2026',
+  },
+  {
+    id: 'g-default-2',
+    productName: 'Vital 1.5 L',
+    code: 'FG000010',
+    quantity: 5,
+    unit: 'Case',
+    schemeType: 'TDI',
+    programName: 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026',
+    criteria: 'Order ≥ 15 Cases → Get 5 Cases Free',
+    image: '/assets/vital-1500.jpg',
+    validUntil: '31-Dec-2026',
+  },
+  {
+    id: 'g-default-3',
+    productName: 'Vital 500 ml',
+    code: 'FG000002',
+    quantity: 2,
+    unit: 'Case',
+    schemeType: 'TDI',
+    programName: 'ផលតិផលលើកទឹកចិត្តការលក់ (Target Bonus)',
+    criteria: 'Quarterly Volume Bonus Tier',
+    image: '/assets/vital-500.jpg',
+    validUntil: '31-Dec-2026',
+  },
+];
 
 export interface Customer {
   id: string;
@@ -22,12 +77,20 @@ export interface Customer {
   phone: string;
   type: 'Direct' | 'Indirect';
   isProspect?: boolean;
+  ownerEnglish?: string;
+  ownerKhmer?: string;
+  channel?: string;
+  subChannel?: string;
+  outletType?: string;
+  region?: string;
   address?: string;
   distanceMeters?: number;
   shippingAddresses?: ShippingAddress[];
   selectedShippingAddress?: ShippingAddress;
   image?: string;
   schemes?: PromotionScheme[];
+  isGratisEligible?: boolean;
+  gratisItems?: GratisItem[];
 }
 
 export const initialCustomers: Customer[] = [
@@ -35,11 +98,39 @@ export const initialCustomers: Customer[] = [
     id: 'c-2',
     khmerName: 'អា ដា',
     name: 'Ah Da',
+    image: '/assets/customer-shop-ah-da.jpg',
     code: 'C000017',
     phone: '097 8050400',
     type: 'Direct',
+    isGratisEligible: true,
     address: '#89, St 598, Sangkat Toul Kork, Khan Tuol Kouk, Phnom Penh',
     distanceMeters: 18,
+    gratisItems: [
+      {
+        id: 'g-ahda-1',
+        productName: 'Vital 250 ml',
+        code: 'FG000012',
+        quantity: 2,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'ប្រូម៉ូសិនលើកទឹកចិត្តប្រចាំសប្ដាហ៍',
+        criteria: 'Weekly Order Incentive',
+        image: '/assets/vital-250.jpg',
+        validUntil: '31-Dec-2026',
+      },
+      {
+        id: 'g-ahda-2',
+        productName: 'Vital 350 ml',
+        code: 'FG000013',
+        quantity: 2,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'កម្មវិធីគាំទ្រអតិថិជនថ្មី',
+        criteria: 'New Store Support Bonus',
+        image: '/assets/vital-350.jpg',
+        validUntil: '31-Dec-2026',
+      },
+    ],
     shippingAddresses: [
       {
         id: 'addr-2',
@@ -53,11 +144,51 @@ export const initialCustomers: Customer[] = [
     id: 'c-1',
     khmerName: 'បង តាប់',
     name: 'Bong Tab',
+    image: '/assets/customer-shop-bong-tab.jpg',
     code: 'L903030',
     phone: '093 636332',
     type: 'Direct',
+    isGratisEligible: true,
     address: 'In front of Khmer Soviet Friendship Hospital, Chamraeun Phal, Boeng Tumpun 1, Mean Chey, Phnom Penh',
     distanceMeters: 8000,
+    gratisItems: [
+      {
+        id: 'g-bt-1',
+        productName: 'Vital 350 ml',
+        code: 'FG000013',
+        quantity: 5,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026',
+        criteria: 'Order ≥ 20 Cases → Get 5 Cases Free',
+        image: '/assets/vital-350.jpg',
+        validUntil: '31-Dec-2026',
+      },
+      {
+        id: 'g-bt-2',
+        productName: 'Vital 1.5 L',
+        code: 'FG000010',
+        quantity: 5,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026',
+        criteria: 'Order ≥ 15 Cases → Get 5 Cases Free',
+        image: '/assets/vital-1500.jpg',
+        validUntil: '31-Dec-2026',
+      },
+      {
+        id: 'g-bt-3',
+        productName: 'Vital 500 ml',
+        code: 'FG000002',
+        quantity: 2,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'ផលតិផលលើកទឹកចិត្តការលក់ (Target Bonus)',
+        criteria: 'Quarterly Volume Bonus Tier',
+        image: '/assets/vital-500.jpg',
+        validUntil: '31-Dec-2026',
+      },
+    ],
     schemes: [
       {
         id: 'whole-sales',
@@ -116,6 +247,7 @@ export const initialCustomers: Customer[] = [
     id: 'c-9',
     khmerName: 'ឈិន ពៅ',
     name: 'Chhin Pov',
+    image: '/assets/customer-shop-chhin-pov.jpg',
     code: 'L902255',
     phone: '077 554422',
     type: 'Direct',
@@ -140,6 +272,7 @@ export const initialCustomers: Customer[] = [
     id: 'c-3',
     khmerName: 'អាន សេង',
     name: 'An Seng',
+    image: '/assets/customer-shop-an-seng.jpg',
     code: 'L905421',
     phone: '012 914330',
     type: 'Indirect',
@@ -150,6 +283,7 @@ export const initialCustomers: Customer[] = [
     id: 'c-4',
     khmerName: 'អាំង កញ្ញា',
     name: 'Ang Kanha',
+    image: '/assets/customer-shop-ang-kanha.jpg',
     code: 'L908812',
     phone: '088 776655',
     type: 'Direct',
@@ -160,16 +294,45 @@ export const initialCustomers: Customer[] = [
     id: 'c-5',
     khmerName: 'ប៊ុន សុភារ',
     name: 'Bun Sophear',
+    image: '/assets/customer-shop-bun-sophear.jpg',
     code: 'L901020',
     phone: '012 345678',
     type: 'Direct',
+    isGratisEligible: true,
     address: 'St 1003, Aeon Sen Sok, Phnom Penh',
     distanceMeters: 5500,
+    gratisItems: [
+      {
+        id: 'g-bs-1',
+        productName: 'Vital 350 ml',
+        code: 'FG000013',
+        quantity: 4,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'កម្មវិធីលើកទឹកចិត្តអតិថិជនពិសេស',
+        criteria: 'Order ≥ 15 Cases → Get 4 Cases Free',
+        image: '/assets/vital-350.jpg',
+        validUntil: '31-Dec-2026',
+      },
+      {
+        id: 'g-bs-2',
+        productName: 'Mee Chiet Beef Stew (Cup)',
+        code: 'MC000001',
+        quantity: 3,
+        unit: 'Carton',
+        schemeType: 'Trade Deal',
+        programName: 'ការផ្ដល់ជូនពិសេសសម្រាប់ផលិតផលថ្មី',
+        criteria: 'New Product Trial Allowance',
+        image: '/assets/mc-cup-beef-stew.jpg',
+        validUntil: '31-Dec-2026',
+      },
+    ],
   },
   {
     id: 'c-6',
     khmerName: 'ចាន់ ធីតា',
     name: 'Chan Thida',
+    image: '/assets/customer-shop-chan-thida.jpg',
     code: 'C000045',
     phone: '096 554433',
     type: 'Indirect',
@@ -180,20 +343,100 @@ export const initialCustomers: Customer[] = [
     id: 'c-7',
     khmerName: 'ហេង សុខា',
     name: 'Heng Sokha',
+    image: '/assets/customer-shop-heng-sokha.jpg',
     code: 'L904499',
     phone: '085 221199',
     type: 'Direct',
+    isGratisEligible: true,
     address: 'St 51, Boeung Keng Kang 1, Phnom Penh',
     distanceMeters: 3500,
+    gratisItems: [
+      {
+        id: 'g-hs-1',
+        productName: 'Vital 500 ml',
+        code: 'FG000002',
+        quantity: 3,
+        unit: 'Case',
+        schemeType: 'TDD',
+        programName: 'Delivery Reward Gratis Allowance',
+        criteria: 'Direct Delivery Loyalty Tier',
+        image: '/assets/vital-500.jpg',
+        validUntil: '31-Dec-2026',
+      },
+      {
+        id: 'g-hs-2',
+        productName: 'Vital 1.5 L',
+        code: 'FG000010',
+        quantity: 2,
+        unit: 'Case',
+        schemeType: 'TDI',
+        programName: 'Seasonal Trade Bonus',
+        criteria: 'Quarterly Volume Bonus',
+        image: '/assets/vital-1500.jpg',
+        validUntil: '31-Dec-2026',
+      },
+    ],
   },
   {
     id: 'c-8',
     khmerName: 'គឹម ស៊ាង',
     name: 'Kim Seang',
+    image: '/assets/customer-shop-kim-seang.jpg',
     code: 'C000088',
     phone: '078 998877',
     type: 'Indirect',
     address: 'National Road 6A, Chroy Changvar, Phnom Penh',
+  },
+  {
+    id: 'p-1',
+    khmerName: 'សុខ លី',
+    name: 'Sok Ly Mart',
+    ownerEnglish: 'Sok Ly',
+    channel: 'Retail',
+    subChannel: 'Mini Mart',
+    outletType: 'Mini Mart',
+    region: 'Phnom Penh',
+    image: '/assets/customer-shop-ah-da.jpg',
+    code: 'P000001',
+    phone: '012 456789',
+    type: 'Direct',
+    isProspect: true,
+    address: 'St 271, Sangkat Boeng Tumpun, Phnom Penh',
+    distanceMeters: 250,
+  },
+  {
+    id: 'p-2',
+    khmerName: 'ចាន់ ដារ៉ា',
+    name: 'Chan Dara Grocery',
+    ownerEnglish: 'Chan Dara',
+    channel: 'Retail',
+    subChannel: 'Grocery',
+    outletType: 'Grocery Store',
+    region: 'Phnom Penh',
+    image: '/assets/customer-shop-bong-tab.jpg',
+    code: 'P000002',
+    phone: '098 654321',
+    type: 'Indirect',
+    isProspect: true,
+    address: 'St 2004, Sangkat Teuk Thla, Phnom Penh',
+    distanceMeters: 1200,
+  },
+  {
+    id: 'p-3',
+    khmerName: 'ស្រី ពៅ',
+    name: 'Srey Pov Shop',
+    ownerEnglish: 'Srey Pov',
+    channel: 'Retail',
+    subChannel: 'Traditional Trade',
+    outletType: 'General Store',
+    region: 'Phnom Penh',
+    image: '/assets/customer-shop-an-seng.jpg',
+    code: 'P000003',
+    phone: '077 345678',
+    type: 'Direct',
+    isProspect: true,
+    address: 'National Road 6A, Chroy Changvar, Phnom Penh',
+    distanceMeters: 3500,
   },
 ];
 
@@ -202,8 +445,8 @@ type SubFilterType = 'All' | 'Direct' | 'Indirect';
 
 interface CustomersScreenProps {
   onSelectCustomer?: (customer: Customer) => void;
-  onNavigateTab?: (tab: 'Home' | 'Visit' | 'Order' | 'Customer') => void;
-  activeNavTab?: 'Home' | 'Visit' | 'Order' | 'Customer';
+  onNavigateTab?: (tab: NavTab) => void;
+  activeNavTab?: NavTab;
   onCustomerCall?: (customer: Customer) => void;
   onSalesCall?: (customer: Customer) => void;
   checkedInCustomerIds?: string[];
@@ -249,6 +492,8 @@ interface SwipeableCustomerCardProps {
   cartItemCount?: number;
   isCheckedIn?: boolean;
   checkInStartTime?: number;
+  onOpenProfile: () => void;
+  onOpenGratisList?: (customer: Customer) => void;
 }
 
 function SwipeableCustomerCard({
@@ -264,6 +509,8 @@ function SwipeableCustomerCard({
   cartItemCount = 0,
   isCheckedIn = false,
   checkInStartTime,
+  onOpenGratisList,
+  onOpenProfile,
 }: SwipeableCustomerCardProps) {
   const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const isDraggingRef = useRef(false);
@@ -387,18 +634,63 @@ function SwipeableCustomerCard({
         aria-disabled={disabled}
         aria-label={`Customer ${customer.name}, code ${customer.code}${disabled ? ', unavailable' : ''}${cartItemCount > 0 ? `, ${formatQuantity(cartItemCount)} items in cart` : ''}`}
       >
-        {cartItemCount > 0 && (
-          <div className="customer-cart-badge" aria-label={`${formatQuantity(cartItemCount)} items in cart`}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <circle cx="9" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" />
-              <path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6" />
-            </svg>
-            <span>{formatQuantity(cartItemCount)}</span>
+        {/* Top-Right Action Badges (Gratis promo & Cart count) */}
+        {(customer.isGratisEligible || cartItemCount > 0) && (
+          <div className="customer-top-right-actions">
+            {customer.isGratisEligible && (
+              <button
+                type="button"
+                className="customer-gratis-badge"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onOpenGratisList) onOpenGratisList(customer);
+                }}
+                title={`View Gratis list for ${customer.name}`}
+                aria-label={`View Gratis list for ${customer.name}`}
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="customer-gratis-icon"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 12 20 22 4 22 4 12" />
+                  <rect x="2" y="7" width="20" height="5" />
+                  <line x1="12" y1="22" x2="12" y2="7" />
+                  <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                  <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+                </svg>
+                <span>Gratis</span>
+              </button>
+            )}
+            {cartItemCount > 0 && (
+              <div className="customer-cart-badge" aria-label={`${formatQuantity(cartItemCount)} items in cart`}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <circle cx="9" cy="20" r="1" />
+                  <circle cx="18" cy="20" r="1" />
+                  <path d="M3 3h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 7H6" />
+                </svg>
+                <span>{formatQuantity(cartItemCount)}</span>
+              </div>
+            )}
           </div>
         )}
+
         {/* Left Image Placeholder */}
-        <div className="customer-avatar-box">
+        <button
+          type="button"
+          className="customer-avatar-box customer-swipe-btn customer-profile-button"
+          aria-label={`View details for ${customer.name}`}
+          disabled={disabled}
+          onClick={(event) => { event.stopPropagation(); onOpenProfile(); }}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
           {customer.image ? (
             <img src={customer.image} alt={customer.name} className="customer-avatar-img" />
           ) : (
@@ -406,7 +698,7 @@ function SwipeableCustomerCard({
               <ImagePlaceholderIcon />
             </div>
           )}
-        </div>
+        </button>
 
         {/* Right Details */}
         <div className="customer-card-details">
@@ -598,6 +890,146 @@ function SwipeableCustomerCard({
   );
 }
 
+interface GratisFloatBottomSheetProps {
+  customer: Customer;
+  onClose: () => void;
+}
+
+function GratisFloatBottomSheet({ customer, onClose }: GratisFloatBottomSheetProps) {
+  const items: GratisItem[] =
+    customer.gratisItems && customer.gratisItems.length > 0
+      ? customer.gratisItems
+      : DEFAULT_GRATIS_ITEMS;
+
+  return (
+    <div
+      className="gratis-bottom-sheet-backdrop"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Gratis promotions for ${customer.name}`}
+    >
+      <div className="gratis-float-sheet" onClick={(e) => e.stopPropagation()}>
+        {/* Top Drag Handle */}
+        <div className="gratis-sheet-handle" />
+
+        {/* Header */}
+        <div className="gratis-sheet-header">
+          <div className="gratis-header-left">
+            <div className="gratis-header-icon-box" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <polyline points="20 12 20 22 4 22 4 12" />
+                <rect x="2" y="7" width="20" height="5" />
+                <line x1="12" y1="22" x2="12" y2="7" />
+                <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+                <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
+              </svg>
+            </div>
+            <div className="gratis-header-text">
+              <h2 className="gratis-sheet-title">Gratis List</h2>
+              <p className="gratis-sheet-subtitle">
+                {customer.name} ({customer.code})
+              </p>
+            </div>
+          </div>
+
+          <div className="gratis-header-right">
+            <button
+              type="button"
+              className="gratis-sheet-close-btn"
+              onClick={onClose}
+              aria-label="Close Gratis details"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Customer Information Banner Above Gratis List */}
+        <div className="gratis-customer-banner">
+          <div className="gratis-customer-avatar" aria-hidden="true">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+          </div>
+          <div className="gratis-customer-info">
+            <span className="gratis-customer-label">Customer</span>
+            <div className="gratis-customer-name-row">
+              <span className="gratis-customer-name">{customer.name}</span>
+              {customer.khmerName && (
+                <span className="gratis-customer-khmer">({customer.khmerName})</span>
+              )}
+            </div>
+          </div>
+          <div className="gratis-customer-code-badge">{customer.code}</div>
+        </div>
+
+        {/* Items Scrollable List (View Only matching Cart Gratis style) */}
+        <div className="gratis-items-scroll-list">
+          {items.map((item) => (
+            <article className="gratis-promotion-card is-view-only" key={item.id}>
+              <div className="gratis-promotion-info">
+                <p className="gratis-remark-line">
+                  {item.programName || 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026'}
+                </p>
+                <div className="gratis-item-row">
+                  <span className="gratis-item-title">{item.productName}</span>
+                  <span className="gratis-item-qty">
+                    +{item.quantity} {item.unit}
+                  </span>
+                  <TransactionTypeTag code={item.schemeType || 'TDI'} />
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* Footer Action (View Only - Close Button) */}
+        <div className="gratis-sheet-footer">
+          <button
+            type="button"
+            className="gratis-footer-close-btn"
+            onClick={onClose}
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CustomersScreen({
   onSelectCustomer,
   onNavigateTab,
@@ -613,6 +1045,8 @@ export function CustomersScreen({
   onTrigger15MinAlert,
   checkInStartTimes = {},
 }: CustomersScreenProps) {
+  const [prospectAttachments, setProspectAttachments] = useState<Record<string, ProspectAttachment[]>>({});
+  const [detailCustomer, setDetailCustomer] = useState<Customer | null>(null);
   const [primaryTab, setPrimaryTab] = useState<PrimaryFilterTab>('Customers');
   const [subFilter, setSubFilter] = useState<SubFilterType>('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -620,6 +1054,7 @@ export function CustomersScreen({
   const [swipedCustomerId, setSwipedCustomerId] = useState<string | null>(null);
   const [visitCustomer, setVisitCustomer] = useState<Customer | null>(null);
   const [activeMapVisitCustomer, setActiveMapVisitCustomer] = useState<Customer | null>(activeMapCustomer);
+  const [activeGratisCustomer, setActiveGratisCustomer] = useState<Customer | null>(null);
   const [toast, setToast] = useState('');
 
   useEffect(() => {
@@ -631,23 +1066,23 @@ export function CustomersScreen({
     setTimeout(() => setToast(''), 2000);
   }
 
-  const allCount = 383;
-  const directCount = 228;
-  const indirectCount = 155;
+  const tabCustomers = useMemo(
+    () => initialCustomers.filter((customer) => Boolean(customer.isProspect) === (primaryTab === 'Prospect')),
+    [primaryTab],
+  );
+  const allCount = tabCustomers.length;
+  const directCount = tabCustomers.filter((customer) => customer.type === 'Direct').length;
+  const indirectCount = tabCustomers.filter((customer) => customer.type === 'Indirect').length;
 
   const filteredCustomers = useMemo(() => {
-    return initialCustomers.filter((c) => {
-      // Primary tab check
-      if (primaryTab === 'Prospect' && !c.isProspect) {
-        return false;
-      }
+    return tabCustomers.filter((c) => {
       // Sub filter
       if (subFilter !== 'All' && c.type !== subFilter) {
         return false;
       }
       // Search query
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
+        const q = searchQuery.trim().toLowerCase();
         return (
           c.name.toLowerCase().includes(q) ||
           c.khmerName.includes(q) ||
@@ -657,7 +1092,11 @@ export function CustomersScreen({
       }
       return true;
     });
-  }, [primaryTab, subFilter, searchQuery]);
+  }, [tabCustomers, subFilter, searchQuery]);
+
+  if (detailCustomer) {
+    return <ProspectDetailScreen customer={detailCustomer} onBack={() => setDetailCustomer(null)} attachments={prospectAttachments[detailCustomer.id] || []} onAttachmentsChange={(attachments) => setProspectAttachments((current) => ({ ...current, [detailCustomer.id]: attachments }))} />;
+  }
 
   if (activeMapVisitCustomer) {
     const isCheckedIn = checkedInCustomerIds.includes(activeMapVisitCustomer.id);
@@ -853,7 +1292,10 @@ export function CustomersScreen({
             <button
               type="button"
               className={`segmented-tab-btn ${primaryTab === 'Customers' ? 'is-active' : ''}`}
-              onClick={() => setPrimaryTab('Customers')}
+              onClick={() => {
+                setPrimaryTab('Customers');
+                setSwipedCustomerId(null);
+              }}
             >
               Customers
             </button>
@@ -862,7 +1304,7 @@ export function CustomersScreen({
               className={`segmented-tab-btn ${primaryTab === 'Prospect' ? 'is-active' : ''}`}
               onClick={() => {
                 setPrimaryTab('Prospect');
-                notify('Prospect list view');
+                setSwipedCustomerId(null);
               }}
             >
               Prospect
@@ -870,7 +1312,7 @@ export function CustomersScreen({
           </div>
         </div>
 
-        {/* Sub Filter Chips (All(383) | Direct(228) | Indirect(155)) */}
+        {/* Counts for the selected customer or prospect list */}
         <div className="customers-sub-chips-row">
           <button
             type="button"
@@ -915,6 +1357,10 @@ export function CustomersScreen({
               onSwipeLeft={() => setSwipedCustomerId(cust.id)}
               onSwipeRight={() => setSwipedCustomerId(null)}
               onSelect={() => {
+                if (cust.isProspect) {
+                  setDetailCustomer(cust);
+                  return;
+                }
                 if (onSelectCustomer) {
                   onSelectCustomer(cust);
                 } else {
@@ -957,9 +1403,12 @@ export function CustomersScreen({
               cartItemCount={cartItemCountsByCustomer[cust.id] ?? 0}
               isCheckedIn={checkedInCustomerIds.includes(cust.id)}
               checkInStartTime={checkInStartTimes[cust.id]}
+              onOpenProfile={() => { setSwipedCustomerId(null); setDetailCustomer(cust); }}
+              onOpenGratisList={(customer) => setActiveGratisCustomer(customer)}
             />
           ))
         )}
+        <a href="/assets/customer-shop-credits.html" target="_blank" rel="noreferrer" style={{ display: 'block', textAlign: 'center', fontSize: 11, color: '#6b7280', padding: '12px' }}>Shop photo credits</a>
       </div>
 
       {/* Floating Action Button (FAB) */}
@@ -988,104 +1437,11 @@ export function CustomersScreen({
       </button>
 
       {/* Bottom Navigation Bar */}
-      <nav className="customers-bottom-nav" aria-label="Main Navigation">
-        {/* Home */}
-        <button
-          type="button"
-          className="bottom-nav-item"
-          disabled
-          aria-label="Home unavailable"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
-          </svg>
-          <span className="bottom-nav-label">Home</span>
-        </button>
-
-        {/* Visit */}
-        <button
-          type="button"
-          className="bottom-nav-item"
-          disabled
-          aria-label="Visit unavailable"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span className="bottom-nav-label">Visit</span>
-        </button>
-
-        {/* Order */}
-        <button
-          type="button"
-          className="bottom-nav-item"
-          disabled
-          aria-label="Order unavailable"
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="8" cy="21" r="1" />
-            <circle cx="19" cy="21" r="1" />
-            <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-          </svg>
-          <span className="bottom-nav-label">Order</span>
-        </button>
-
-        {/* Customer (Active) */}
-        <button
-          type="button"
-          className={`bottom-nav-item ${activeNavTab === 'Customer' ? 'is-active' : ''}`}
-          onClick={() => {
-            if (onNavigateTab) onNavigateTab('Customer');
-            else notify('Customer tab');
-          }}
-        >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-            <circle cx="9" cy="7" r="4" />
-            <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-          </svg>
-          <span className="bottom-nav-label">Customer</span>
-        </button>
-      </nav>
+      <BottomNavigation
+        activeNavTab={activeNavTab}
+        onNavigateTab={onNavigateTab}
+        notify={notify}
+      />
 
       {/* Shipping Address Bottom Sheet for Visit */}
       {visitCustomer && (
@@ -1213,6 +1569,13 @@ export function CustomersScreen({
         </div>
       )}
 
+      {/* Floating Bottom Sheet for Gratis Promotion List */}
+      {activeGratisCustomer && (
+        <GratisFloatBottomSheet
+          customer={activeGratisCustomer}
+          onClose={() => setActiveGratisCustomer(null)}
+        />
+      )}
 
       {toast && (
         <div className="toast-message" role="status">

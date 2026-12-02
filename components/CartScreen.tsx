@@ -30,6 +30,7 @@ export type LinePromotionItem = {
   type: PromoTypeCode;
   quantity: number;
   unit: string;
+  isManual?: boolean;
 };
 
 export type ComboGroup = {
@@ -671,15 +672,18 @@ export function CartScreen({
   const displayedLinePromotions = useMemo(() => {
     const merged: Record<
       string,
-      { productName: string; type: PromoTypeCode; quantity: number; unit: string }[]
+      LinePromotionItem[]
     > = Object.fromEntries(
-      Object.entries(linePromotions).map(([lineId, promotions]) => [lineId, [...promotions]]),
+      Object.entries(linePromotions).map(([lineId, promotions]) => [
+        lineId,
+        promotions.map((p) => ({ ...p, isManual: true })),
+      ]),
     );
 
     cartLines.forEach((item) => {
       if (item.tier !== 'STD') return;
 
-      const automaticPromotions = getAutomaticPromotions(
+      const automaticPromotions: LinePromotionItem[] = getAutomaticPromotions(
         customerId,
         item.productName,
         item.quantity,
@@ -688,6 +692,7 @@ export function CartScreen({
           type: promotion.type as PromoTypeCode,
           quantity: promotion.quantity,
           unit: item.unit || 'Case',
+          isManual: false,
         }));
 
       if (automaticPromotions.length > 0) {
@@ -1064,28 +1069,30 @@ export function CartScreen({
       {/* Screen Navigation Header */}
       <div className="cart-view-nav">
         {isManualPromoMode ? (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="icon-button back-button"
+          <button
+            type="button"
+            className="nav-back-button-with-name"
             onClick={() => {
               setIsManualPromoMode(false);
               setSelectedLineIds([]);
             }}
             aria-label="Back to Cart"
           >
-            <img src="/assets/arrow-left.svg" alt="Back" />
-          </Button>
+            <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
+            <span className="nav-customer-name">Cart</span>
+          </button>
         ) : (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="icon-button back-button"
+          <button
+            type="button"
+            className="nav-back-button-with-name"
             onClick={onBack}
-            aria-label="Go back"
+            aria-label={customerName ? `Back to ${customerName}` : 'Go back'}
           >
-            <img src="/assets/arrow-left.svg" alt="Back" />
-          </Button>
+            <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
+            {customerName && (
+              <span className="nav-customer-name">{customerName}</span>
+            )}
+          </button>
         )}
 
         <div className="cart-title-group">
@@ -2031,6 +2038,31 @@ export function CartScreen({
               </div>
             </div>
             <div className="modal-header-divider" />
+
+            {customerName && (
+              <div className="gratis-modal-customer-banner">
+                <div className="gratis-customer-avatar" aria-hidden="true">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                </div>
+                <div className="gratis-customer-info">
+                  <span className="gratis-customer-label">Customer</span>
+                  <span className="gratis-customer-name">{customerName}</span>
+                </div>
+                {customerId && <div className="gratis-customer-code-badge">{customerId}</div>}
+              </div>
+            )}
 
             <div className="gratis-promotion-list">
               {GRATIS_PROMOTIONS.map((promotion) => {

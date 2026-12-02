@@ -68,6 +68,7 @@ export type ProductItem = {
 interface AddToCartScreenProps {
   product: ProductItem;
   customerId?: string;
+  customerName?: string;
   initialTiers?: Record<PriceTier, number>;
   initialPackQuantity?: number;
   initialAlternateQuantity?: number;
@@ -103,6 +104,7 @@ function PlaceholderIcon({ className }: { className?: string }) {
 export function AddToCartScreen({
   product,
   customerId,
+  customerName,
   initialTiers,
   initialPackQuantity = 0,
   initialAlternateQuantity = 0,
@@ -368,15 +370,17 @@ export function AddToCartScreen({
 
       {/* Screen Navigation Header */}
       <div className="cart-screen-nav">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="icon-button back-button"
+        <button
+          type="button"
+          className="nav-back-button-with-name"
           onClick={onBack}
-          aria-label="Go back"
+          aria-label={customerName ? `Back to ${customerName}` : 'Go back'}
         >
-          <img src="/assets/arrow-left.svg" alt="Back" />
-        </Button>
+          <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
+          {customerName && (
+            <span className="nav-customer-name">{customerName}</span>
+          )}
+        </button>
 
         <div className="nav-spacer" />
       </div>

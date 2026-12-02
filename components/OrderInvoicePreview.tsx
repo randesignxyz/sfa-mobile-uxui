@@ -25,7 +25,7 @@ interface OrderInvoicePreviewProps {
   cartLines: CartLineItem[];
   linePromotions?: Record<
     string,
-    { productName: string; type: PromoTypeCode; quantity: number; unit: string }[]
+    { productName: string; type?: PromoTypeCode; quantity: number; unit: string; isManual?: boolean }[]
   >;
   appliedGratisPromotions?: GratisPreviewItem[];
   subtotal: number;
@@ -98,6 +98,7 @@ export function OrderInvoicePreview({
       discount: number;
       totalPrice: number;
       isPromo?: boolean;
+      isManual?: boolean;
       isGratis?: boolean;
     }[] = [];
 
@@ -120,16 +121,19 @@ export function OrderInvoicePreview({
       // Check if this item has attached promotions - render as sub-products
       const promos = linePromotions[item.id] || [];
       promos.forEach((p, pIdx) => {
+        const isManual = p.isManual === true || (p.isManual !== false && p.type !== 'TDO' && p.type !== 'TDP');
         rows.push({
           id: `promo-${item.id}-${pIdx}`,
           index: currentMainIndex,
           name: p.productName,
+          tag: p.type || (isManual ? 'Manual' : 'Auto'),
           qty: p.quantity,
           unit: p.unit || 'Case',
           unitPrice: 0.0,
           discount: 0.0,
           totalPrice: 0.0,
           isPromo: true,
+          isManual,
         });
       });
     });
@@ -341,7 +345,9 @@ export function OrderInvoicePreview({
                             : row.isPromo
                             ? 'sub-product-row'
                             : 'main-product-row'
-                        } ${isFirstGratis && !showRemark ? 'is-first-gratis-row' : ''}`}
+                        } ${row.isManual ? 'is-manual-row' : ''} ${
+                          isFirstGratis && !showRemark ? 'is-first-gratis-row' : ''
+                        }`}
                       >
                         <td className="so-td-item">
                           <div
@@ -355,11 +361,44 @@ export function OrderInvoicePreview({
                           >
                             {row.isPromo && !row.isGratis && <span className="sub-product-bullet">↳</span>}
                             <span>{row.name}</span>
+                            {row.tag && (
+                              <span
+                                className={`so-promo-tag ${
+                                  row.isGratis
+                                    ? 'is-gratis'
+                                    : row.isManual
+                                    ? 'is-manual'
+                                    : 'is-auto'
+                                }`}
+                                style={
+                                  row.isManual
+                                    ? {
+                                        backgroundColor: '#ecfdf5',
+                                        color: '#059669',
+                                        borderColor: '#a7f3d0',
+                                        fontWeight: 700,
+                                      }
+                                    : undefined
+                                }
+                              >
+                                {row.tag}
+                              </span>
+                            )}
                           </div>
                         </td>
-                        <td className="so-td-qty">
-                          <span className="so-qty-num">{formatQuantity(row.qty)}</span>{' '}
-                          <span className="so-qty-unit">{row.unit}</span>
+                        <td className={`so-td-qty ${row.isManual ? 'is-manual-promo-qty' : ''}`}>
+                          <span
+                            className={`so-qty-num ${row.isManual ? 'is-manual-promo-qty' : ''}`}
+                            style={row.isManual ? { color: '#16a34a', fontWeight: 700 } : undefined}
+                          >
+                            {formatQuantity(row.qty)}
+                          </span>{' '}
+                          <span
+                            className={`so-qty-unit ${row.isManual ? 'is-manual-promo-qty' : ''}`}
+                            style={row.isManual ? { color: '#16a34a', fontWeight: 600 } : undefined}
+                          >
+                            {row.unit}
+                          </span>
                         </td>
                         <td className="so-td-price">
                           {row.isPromo ? (

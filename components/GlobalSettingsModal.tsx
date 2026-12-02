@@ -11,6 +11,10 @@ export function GlobalSettingsModal() {
     setPromoSettings,
     visibleCategories,
     resetPromoSettings,
+    reportSettings,
+    setReportSettings,
+    setReportVersion,
+    resetReportSettings,
     isGlobalSettingsOpen,
     setIsGlobalSettingsOpen,
     activeSettingsTab,
@@ -58,9 +62,11 @@ export function GlobalSettingsModal() {
               className="promo-reset-btn"
               onClick={() => {
                 if (activeSettingsTab === 'promotions') {
-                  resetPromoSettings();
+                   resetPromoSettings();
+                } else if (activeSettingsTab === 'reports') {
+                   resetReportSettings();
                 } else {
-                  resetAllSettings();
+                   resetAllSettings();
                 }
               }}
               title="Reset current settings to default"
@@ -104,6 +110,19 @@ export function GlobalSettingsModal() {
           >
             Promotions
             <span className="tab-pill-count">{visibleCategories.length}/2</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSettingsTab === 'reports'}
+            className={`global-settings-tab-btn ${
+              activeSettingsTab === 'reports' ? 'is-active' : ''
+            }`}
+            onClick={() => setActiveSettingsTab('reports')}
+          >
+            Reports
+            <span className="tab-pill-count">{reportSettings.version.toUpperCase()}</span>
           </button>
 
           <button
@@ -294,6 +313,240 @@ export function GlobalSettingsModal() {
                   </div>
                 </section>
               )}
+            </div>
+          )}
+
+          {activeSettingsTab === 'reports' && (
+            <div className="global-settings-section-container">
+              {/* Report Version Presets */}
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">ACTIVE REPORT VERSION</span>
+                  <span className="promo-settings-badge">
+                    {reportSettings.version === 'v2' ? 'v2.0 Modern' : 'v1.0 Classic'}
+                  </span>
+                </div>
+
+                <div className="global-settings-callout-box">
+                  <span className="callout-icon">📊</span>
+                  <span className="callout-text">
+                    Switch between Version 1 (Horizontal View) and Version 2 (Gauges & Carousel). You can also customize individual card styles below.
+                  </span>
+                </div>
+
+                <div className="report-version-cards-grid">
+                  {/* V1 Card */}
+                  <div
+                    className={`report-version-preset-card ${reportSettings.version === 'v1' ? 'is-selected' : ''}`}
+                    onClick={() => setReportVersion('v1')}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <div className="version-preset-header">
+                      <div className="version-preset-title-row">
+                        <span className="version-preset-name">Version 1 (Classic)</span>
+                        <span className="version-preset-badge v1">Gauge & 3 Stats</span>
+                      </div>
+                      <div className={`version-preset-radio ${reportSettings.version === 'v1' ? 'checked' : ''}`}>
+                        {reportSettings.version === 'v1' && <span className="radio-inner-dot" />}
+                      </div>
+                    </div>
+                    <p className="version-preset-desc">
+                      Centered semicircular gauge with Planned, Actual & Trend stats. Outlets displayed in a structured breakdown table.
+                    </p>
+                    <div className="version-preset-features">
+                      <span className="feature-chip">Centered Gauge</span>
+                      <span className="feature-chip">3-Stat Grid</span>
+                      <span className="feature-chip">Classic Table</span>
+                    </div>
+                  </div>
+
+                  {/* V2 Card */}
+                  <div
+                    className={`report-version-preset-card ${reportSettings.version === 'v2' ? 'is-selected' : ''}`}
+                    onClick={() => setReportVersion('v2')}
+                    role="button"
+                    tabIndex={0}
+                  >
+                    <div className="version-preset-header">
+                      <div className="version-preset-title-row">
+                        <span className="version-preset-name">Version 2 (Modern)</span>
+                        <span className="version-preset-badge v2">Horizon & Gauges</span>
+                      </div>
+                      <div className={`version-preset-radio ${reportSettings.version === 'v2' ? 'checked' : ''}`}>
+                        {reportSettings.version === 'v2' && <span className="radio-inner-dot" />}
+                      </div>
+                    </div>
+                    <p className="version-preset-desc">
+                      50/50 horizontal split with semi-circular gauges & trend pill. Horizontal swipeable carousel for Outlets (C, L, P cards).
+                    </p>
+                    <div className="version-preset-features">
+                      <span className="feature-chip">Semi Gauges</span>
+                      <span className="feature-chip">C, L, P Carousel</span>
+                      <span className="feature-chip">Trend Pills</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Individual Card Display Style */}
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">CUSTOMIZE CARD DISPLAY STYLES</span>
+                </div>
+
+                <div className="promo-settings-card-group">
+                  {/* Visit Rate Card Style */}
+                  <div className="promo-settings-toggle-row">
+                    <div className="promo-settings-toggle-info">
+                      <span className="promo-settings-label">Visit Rate Style</span>
+                      <span className="promo-settings-types-hint">
+                        Choose horizon row or centered gauge layout
+                      </span>
+                    </div>
+                    <div className="global-settings-pill-selector">
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.callRateStyle === 'gauge' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, callRateStyle: 'gauge' }))}
+                      >
+                        Horizon Row (V2)
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.callRateStyle === 'bar' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, callRateStyle: 'bar' }))}
+                      >
+                        Centered Gauge (V1)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Productive Rate Card Style */}
+                  <div className="promo-settings-toggle-row">
+                    <div className="promo-settings-toggle-info">
+                      <span className="promo-settings-label">Productive Rate Style</span>
+                      <span className="promo-settings-types-hint">
+                        Choose horizon row or centered gauge layout
+                      </span>
+                    </div>
+                    <div className="global-settings-pill-selector">
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.productiveRateStyle === 'gauge' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, productiveRateStyle: 'gauge' }))}
+                      >
+                        Horizon Row (V2)
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.productiveRateStyle === 'bar' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, productiveRateStyle: 'bar' }))}
+                      >
+                        Centered Gauge (V1)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Outlets Style */}
+                  <div className="promo-settings-toggle-row">
+                    <div className="promo-settings-toggle-info">
+                      <span className="promo-settings-label">Outlets Card Style</span>
+                      <span className="promo-settings-types-hint">
+                        Horizontal swipeable carousel vs classic vertical table
+                      </span>
+                    </div>
+                    <div className="global-settings-pill-selector">
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.outletsStyle === 'carousel' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, outletsStyle: 'carousel' }))}
+                      >
+                        Carousel (V2)
+                      </button>
+                      <button
+                        type="button"
+                        className={`pill-option ${reportSettings.outletsStyle === 'classic' ? 'is-selected' : ''}`}
+                        onClick={() => setReportSettings(prev => ({ ...prev, outletsStyle: 'classic' }))}
+                      >
+                        Classic (V1)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Show Trend Indicators */}
+                  <div className="promo-settings-toggle-row">
+                    <div className="promo-settings-toggle-info">
+                      <span className="promo-settings-label">Trend Indicators</span>
+                      <span className="promo-settings-types-hint">
+                        Display percentage change pills or indicators on cards
+                      </span>
+                    </div>
+                    <label className="promo-settings-switch-label">
+                      <input
+                        type="checkbox"
+                        checked={reportSettings.showTrends}
+                        onChange={(e) =>
+                          setReportSettings(prev => ({ ...prev, showTrends: e.target.checked }))
+                        }
+                        className="promo-switch-input"
+                      />
+                      <span className="promo-switch-slider" />
+                    </label>
+                  </div>
+                </div>
+              </section>
+
+              {/* Card Visibility / Information display */}
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">VISIBLE METRICS & CARDS</span>
+                  <span className="promo-settings-badge">
+                    {Object.values(reportSettings.visibleCards).filter(Boolean).length}/7 Active
+                  </span>
+                </div>
+
+                <div className="promo-settings-card-group">
+                  {[
+                    { key: 'callRate', label: 'Visit Rate Card', hint: 'Planned vs Actual visits and progress' },
+                    { key: 'productiveRate', label: 'Productive Rate Card', hint: 'Productive vs Manual visits' },
+                    { key: 'outlets', label: 'Outlets Breakdown', hint: 'Customer types, active, inactive, new counts' },
+                    { key: 'tdiContract', label: 'TDI Customer & Contracts', hint: 'Compliance, target achievements' },
+                    { key: 'totalSales', label: 'Total Sales Revenue', hint: 'USD value, cases achieved vs target' },
+                    { key: 'performanceLevel', label: 'Performance Level', hint: 'Total score and breakdown criteria' },
+                    { key: 'balanceScoreCard', label: 'Balance Scorecard', hint: 'Working days, remaining days & BTG' },
+                  ].map((card) => {
+                    const k = card.key as keyof typeof reportSettings.visibleCards;
+                    const isChecked = reportSettings.visibleCards[k];
+                    return (
+                      <div key={card.key} className="promo-settings-toggle-row">
+                        <div className="promo-settings-toggle-info">
+                          <span className="promo-settings-label">{card.label}</span>
+                          <span className="promo-settings-types-hint">{card.hint}</span>
+                        </div>
+                        <label className="promo-settings-switch-label">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setReportSettings(prev => ({
+                                ...prev,
+                                visibleCards: {
+                                  ...prev.visibleCards,
+                                  [k]: checked,
+                                },
+                              }));
+                            }}
+                            className="promo-switch-input"
+                          />
+                          <span className="promo-switch-slider" />
+                        </label>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
             </div>
           )}
 

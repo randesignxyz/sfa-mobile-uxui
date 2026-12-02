@@ -47,7 +47,43 @@ export const DEFAULT_PROMO_SETTINGS: PromoDisplaySettings = {
   },
 };
 
-export type GlobalSettingsTab = 'promotions' | 'order' | 'device';
+export type ReportUiVersion = 'v1' | 'v2';
+
+export interface ReportCardStyleSettings {
+  version: ReportUiVersion;
+  callRateStyle: 'gauge' | 'bar';
+  productiveRateStyle: 'gauge' | 'bar';
+  outletsStyle: 'carousel' | 'classic';
+  showTrends: boolean;
+  visibleCards: {
+    callRate: boolean;
+    productiveRate: boolean;
+    outlets: boolean;
+    tdiContract: boolean;
+    totalSales: boolean;
+    performanceLevel: boolean;
+    balanceScoreCard: boolean;
+  };
+}
+
+export const DEFAULT_REPORT_SETTINGS: ReportCardStyleSettings = {
+  version: 'v1',
+  callRateStyle: 'bar',
+  productiveRateStyle: 'bar',
+  outletsStyle: 'classic',
+  showTrends: true,
+  visibleCards: {
+    callRate: true,
+    productiveRate: true,
+    outlets: true,
+    tdiContract: true,
+    totalSales: true,
+    performanceLevel: true,
+    balanceScoreCard: true,
+  },
+};
+
+export type GlobalSettingsTab = 'promotions' | 'order' | 'reports' | 'device';
 
 export interface SettingsContextType {
   // Promotion settings
@@ -56,6 +92,12 @@ export interface SettingsContextType {
   resetPromoSettings: () => void;
   visibleCategories: PromoDetailTab[];
   promoDetailsTitle: string;
+
+  // Report customization settings
+  reportSettings: ReportCardStyleSettings;
+  setReportSettings: React.Dispatch<React.SetStateAction<ReportCardStyleSettings>>;
+  setReportVersion: (version: ReportUiVersion) => void;
+  resetReportSettings: () => void;
 
   // Global settings modal controls
   isGlobalSettingsOpen: boolean;
@@ -132,6 +174,61 @@ export function SettingsProvider({
     }
   }, [promoSettings]);
 
+  // Report settings with localStorage persistence
+  const [reportSettings, setReportSettings] = useState<ReportCardStyleSettings>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('sfa_report_display_settings');
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            version: parsed?.version === 'v2' ? 'v2' : 'v1',
+            callRateStyle: parsed?.callRateStyle === 'gauge' ? 'gauge' : 'bar',
+            productiveRateStyle: parsed?.productiveRateStyle === 'gauge' ? 'gauge' : 'bar',
+            outletsStyle: parsed?.outletsStyle === 'carousel' ? 'carousel' : 'classic',
+            showTrends: parsed?.showTrends ?? true,
+            visibleCards: {
+              callRate: parsed?.visibleCards?.callRate ?? true,
+              productiveRate: parsed?.visibleCards?.productiveRate ?? true,
+              outlets: parsed?.visibleCards?.outlets ?? true,
+              tdiContract: parsed?.visibleCards?.tdiContract ?? true,
+              totalSales: parsed?.visibleCards?.totalSales ?? true,
+              performanceLevel: parsed?.visibleCards?.performanceLevel ?? true,
+              balanceScoreCard: parsed?.visibleCards?.balanceScoreCard ?? true,
+            },
+          };
+        }
+      } catch (e) {
+        // Fallback to default
+      }
+    }
+    return DEFAULT_REPORT_SETTINGS;
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem('sfa_report_display_settings', JSON.stringify(reportSettings));
+      } catch (e) {
+        // ignore
+      }
+    }
+  }, [reportSettings]);
+
+  const setReportVersion = (version: ReportUiVersion) => {
+    setReportSettings(prev => ({
+      ...prev,
+      version,
+      callRateStyle: version === 'v1' ? 'bar' : 'gauge',
+      productiveRateStyle: version === 'v1' ? 'bar' : 'gauge',
+      outletsStyle: version === 'v1' ? 'classic' : 'carousel',
+    }));
+  };
+
+  const resetReportSettings = () => {
+    setReportSettings(DEFAULT_REPORT_SETTINGS);
+  };
+
   // Modal UI state
   const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] = useState<GlobalSettingsTab>('promotions');
@@ -164,6 +261,7 @@ export function SettingsProvider({
 
   const resetAllSettings = () => {
     setPromoSettings(DEFAULT_PROMO_SETTINGS);
+    setReportSettings(DEFAULT_REPORT_SETTINGS);
     setAutoPromotions(true);
     setDefaultUom('Case');
     setEnableNotifications(true);
@@ -193,6 +291,10 @@ export function SettingsProvider({
         resetPromoSettings,
         visibleCategories,
         promoDetailsTitle,
+        reportSettings,
+        setReportSettings,
+        setReportVersion,
+        resetReportSettings,
         isGlobalSettingsOpen,
         setIsGlobalSettingsOpen,
         activeSettingsTab,
