@@ -1,0 +1,34 @@
+.registration-filters .registration-filter-field {
+  min-width: 0;
+}
+.registration-filters .registration-search-filter {
+  flex: 0 1 320px;
+}
+.registration-filters .registration-date-filter {
+  flex: 0 1 300px;
+}
+.registration-filters .registration-sort-filter {
+  flex: 0 0 160px;
+}
+.registration-filter-field > .ant-input-search,
+.registration-filter-field > .ant-picker,
+.registration-filter-field > .ant-select {
+  width: 100%;
+  min-width: 0;
+}
+.registration-filters > .ant-btn {
+  flex: 0 0 auto;
+  margin-left: 0;
+}
+@media (max-width: 767px) {
+  .registration-filters .registration-search-filter {
+    flex: 1 1 100%;
+  }
+  .registration-filters .registration-date-filter {
+    flex: 1 1 280px;
+    max-width: 100%;
+  }
+  .registration-filters .registration-sort-filter {
+    flex: 0 1 160px;
+  }
+}

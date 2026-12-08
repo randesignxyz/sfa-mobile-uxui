@@ -1,0 +1,198 @@
+.customer-landing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  gap: 24px;
+  padding: 4px 0 24px;
+}
+.customer-landing-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 24px;
+  border: 1px solid #e8dfb8;
+  border-radius: 22px;
+  background: radial-gradient(circle at 100% 0, #f3e7b6, transparent 65%), #faf7e9;
+}
+.customer-landing-hero-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border: 1px solid #e8ddb3;
+  border-radius: 15px;
+  background: #fffdf4;
+  color: #897326;
+}
+.customer-landing-eyebrow {
+  color: #776322;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .06em;
+}
+.customer-landing-hero h2 {
+  max-width: 270px;
+  margin: 8px 0 10px;
+  color: #343626;
+  font-size: clamp(25px, 7vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -.7px;
+  text-wrap: balance;
+}
+.customer-landing-hero p {
+  margin: 0 0 22px;
+  max-width: 300px;
+  color: #706e5b;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.customer-landing-hero .shop-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.customer-landing-hero .shop-primary svg:last-child { margin-left: auto; }
+.customer-landing-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.customer-landing-actions > button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #e9e7dd;
+  border-radius: 17px;
+  background: white;
+  text-align: left;
+}
+.customer-landing-action-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 5px;
+  border-radius: 11px;
+  color: #89752c;
+  background: #f7f3e4;
+}
+.customer-landing-actions > button:nth-child(2) .customer-landing-action-icon { color: #447065; background: #edf4f0; }
+.customer-landing-actions strong { color: #383b30; font-size: 13px; line-height: 1.5; }
+.customer-landing-actions > button > span:last-of-type { color: #77796e; font-size: 11px; line-height: 1.6; }
+.customer-landing-actions > button > svg:last-child { position: absolute; top: 27px; right: 14px; color: #999b8e; }
+.customer-landing-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 0; }
+.customer-landing-section-heading h2 { margin: 0; color: #383b30; font-size: 16px; font-weight: 650; line-height: 1.5; }
+.customer-landing-section-heading button { display: inline-flex; align-items: center; gap: 3px; min-height: 44px; color: #857324; font-size: 12px; white-space: nowrap; }
+.customer-landing .customer-home-banners { margin-top: 0; }
+.customer-landing button { transition: background-color .15s ease; }
+.customer-landing-actions > button:hover { background: #fafaf5; }
+.customer-landing button:focus-visible { outline: 2px solid #a18b00; outline-offset: 3px; }
+@media (max-width: 350px) {
+  .customer-landing-hero { padding: 20px; }
+  .customer-landing-actions { gap: 9px; }
+  .customer-landing-actions > button { padding: 13px; }
+  .customer-landing-section-heading h2 { font-size: 14px; }
+}
+.home-period { color: #858779; font-size: 11px; }
+.home-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.home-kpi { display: flex; flex-direction: column; align-items: flex-start; padding: 16px; gap: 7px; border: 1px solid #e9e7dd; border-radius: 17px; background: white; min-width: 0; }
+.home-kpi-icon { display: grid; place-items: center; width: 33px; height: 33px; border-radius: 10px; background: #f1f2ed; color: #687060; margin-bottom: 4px; }
+.home-kpi.is-pending .home-kpi-icon { color: #a77720; background: #fff4db; }
+.home-kpi.is-completed .home-kpi-icon { color: #387967; background: #eaf5ef; }
+.home-kpi.is-value .home-kpi-icon { color: #8b7629; background: #f7f2df; }
+.home-kpi > strong { color: #35392d; font-size: clamp(21px, 6vw, 27px); line-height: 1.2; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.home-kpi > span:last-child { font-size: 12px; color: #7b7d70; line-height: 1.6; }
+.home-top-products { min-width: 0; }
+.home-top-products .customer-landing-section-heading { color: #8b8f7c; }
+.home-section-note { margin: 3px 0 14px; color: #8a8d80; font-size: 11px; line-height: 1.6; }
+.home-sales-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 24px 20px; background: #fafaf5; border: 1px dashed #dedfcf; border-radius: 17px; color: #8d927c; }
+.home-sales-empty strong { color: #555d48; font-size: 13px; }
+.home-sales-empty p { margin: 0; color: #878c7d; font-size: 12px; line-height: 1.6; }
+.home-sales-empty button { display: inline-flex; align-items: center; min-height: 44px; color: #897629; font-size: 12px; gap: 5px; }
+
+/* Reserve the same label space for English and Khmer. */
+.customer-landing .customer-landing-section-heading {
+  min-height: 44px;
+}
+.customer-landing .customer-landing-section-heading h2 {
+  line-height: 26px;
+  letter-spacing: 0;
+}
+.customer-landing .home-kpi > strong {
+  line-height: 34px;
+}
+.customer-landing .home-kpi > span:last-child {
+  line-height: 22px;
+}
+.customer-landing-actions strong {
+  min-height: 48px;
+  line-height: 24px;
+}
+.customer-landing-actions > button > span:last-of-type {
+  min-height: 44px;
+  line-height: 22px;
+}
+.home-section-note {
+  min-height: 44px;
+  line-height: 22px;
+}
+.home-sales-empty strong { line-height: 24px; }
+.home-sales-empty p { min-height: 48px; line-height: 24px; }
+
+/* Card widths follow the viewport rather than translated text metrics. */
+.customer-landing > *,
+.customer-landing .home-kpis,
+.customer-landing .customer-landing-actions,
+.customer-landing .customer-home-banners {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.customer-landing .home-kpi,
+.customer-landing-actions > button {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.customer-landing-section-heading h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.customer-landing .home-banner-viewport {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Keep headings with their cards and separate complete sections. */
+.home-overview,
+.home-brands,
+.home-top-products {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.customer-landing .customer-landing-section-heading {
+  min-height: 28px;
+}
+.home-brands .customer-landing-section-heading button {
+  margin-block: -8px;
+}
+.home-top-products .home-section-note {
+  margin: -6px 0 0;
+  min-height: 0;
+}

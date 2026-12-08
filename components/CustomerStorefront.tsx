@@ -1,0 +1,1157 @@
+'use client';
+
+import './CustomerCheckout.css';
+import './CustomerFormFields.css';
+import './CustomerHome.css';
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PhoneNumberInput } from './PhoneNumberInput';
+import {
+  ShoppingBag,
+  UserRound,
+  Search,
+  Package,
+  Store,
+  Home,
+  Plus,
+  MapPin,
+  Phone,
+  List,
+  LayoutGrid,
+  ChevronRight,
+  CalendarDays,
+  Clock3,
+  TrendingUp,
+  CheckCircle2,
+  StickyNote,
+} from 'lucide-react';
+import { todayInCambodia } from '@/lib/delivery-details';
+import { formatPhone } from '@/lib/format-phone';
+import { formatMoney, formatQuantity } from '@/lib/format-number';
+import { AddToCartScreen, type ProductItem } from './AddToCartScreen';
+import {
+  CustomerLocationPicker,
+  type CustomerLocation,
+} from './CustomerLocationPicker';
+import { CustomerApprovalScreen } from './CustomerApprovalScreen';
+import {
+  CustomerApiError,
+  customerRequest,
+  loadApprovedProducts,
+  type LocalCustomer,
+} from '@/lib/customer-api';
+import { CustomerLogin } from './CustomerLogin';
+import { CustomerOrders, type CustomerOrder } from './CustomerOrders';
+import { CustomerCheckoutItems } from './CustomerCheckoutItems';
+import { CustomerProfile } from './CustomerProfile';
+import { CartScreen } from './CartScreen';
+import { DeviceStatusBar } from './DeviceStatusBar';
+import {
+  CustomerLanguageProvider,
+  useCustomerLanguageController,
+} from '@/context/CustomerLanguageContext';
+import { CustomerLanguageSwitcher } from './CustomerLanguageSwitcher';
+import { CustomerHomeBanners } from './CustomerHomeBanners';
+import { useSettings } from '@/context/SettingsContext';
+
+type View = 'shop' | 'cart' | 'orders' | 'account' | 'checkout' | 'bag';
+type Order = CustomerOrder;
+
+export function CustomerStorefront({ active = true }: { active?: boolean }) {
+  const { customerNavVisibility } = useSettings();
+  const customerLanguage = useCustomerLanguageController();
+  const { language, t } = customerLanguage;
+  const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
+  const [account, setAccount] = useState<LocalCustomer | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [approvalNotice, setApprovalNotice] = useState<
+    'registered' | 'pending' | null
+  >(null);
+  const [catalog, setCatalog] = useState<ProductItem[]>([]);
+  const [topProductIds, setTopProductIds] = useState<number[]>([]);
+  const [orderBusy, setOrderBusy] = useState(false);
+  const requestVersion = useRef(0);
+  const [location, setLocation] = useState<CustomerLocation | null>(null);
+  const [view, setView] = useState<View>('shop');
+  const [productView, setProductView] = useState<'list' | 'grid'>('list');
+  const [category, setCategory] = useState('All');
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
+    null,
+  );
+  const [name, setName] = useState('');
+  const [shopName, setShopName] = useState('');
+  const homeShopName = shopName.trim() || t('Your shop');
+  const [phone, setPhone] = useState('');
+  const [signedIn, setSignedIn] = useState(false);
+  const [address, setAddress] = useState('');
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [confirmed, setConfirmed] = useState(false);
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryDate, setDeliveryDate] = useState('');
+  const [deliveryTime, setDeliveryTime] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+  const [deliveryLocation, setDeliveryLocation] =
+    useState<CustomerLocation | null>(null);
+  const [deliveryMapOpen, setDeliveryMapOpen] = useState(false);
+  const [restoredAccountId, setRestoredAccountId] = useState<string | null>(
+    null,
+  );
+  const applyAccount = useCallback((customer: LocalCustomer) => {
+    setAccount(customer);
+    if (customer.status !== 'pending') setApprovalNotice(null);
+    setName(customer.name);
+    setShopName(customer.shopName || '');
+    setPhone(formatPhone(customer.phone));
+    setAddress(customer.address);
+    setLocation(customer.location);
+    setSignedIn(customer.status === 'approved');
+    if (customer.status !== 'approved') {
+      setSelectedProduct(null);
+      setView('shop');
+    }
+  }, []);
+  const refreshAccount = useCallback(async () => {
+    const version = requestVersion.current;
+    setAuthBusy(true);
+    setAuthError('');
+    try {
+      const { customer } = await customerRequest<{ customer: LocalCustomer }>(
+        'me',
+      );
+      if (version !== requestVersion.current) return;
+      applyAccount(customer);
+      if (customer.status === 'approved') {
+        const [{ products, topProductIds }, { orders: savedOrders }] = await Promise.all([
+          loadApprovedProducts(),
+          customerRequest<{ orders: Order[] }>('orders'),
+        ]);
+        if (version !== requestVersion.current) return;
+        setCatalog(products);
+        setTopProductIds(topProductIds || []);
+        setOrders(savedOrders);
+      }
+    } catch (error) {
+      if (version !== requestVersion.current) return;
+      if (error instanceof CustomerApiError && error.status === 401) {
+        setAccount(null);
+        setApprovalNotice(null);
+        setSignedIn(false);
+        setCatalog([]);
+        setOrders([]);
+        setCart({});
+        setSelectedProduct(null);
+      } else
+        setAuthError(
+          error instanceof Error
+            ? error.message
+            : 'Could not check account status.',
+        );
+    } finally {
+      if (version === requestVersion.current) setAuthBusy(false);
+    }
+  }, [applyAccount]);
+  const logout = async () => {
+    requestVersion.current++;
+    try {
+      await customerRequest('logout', 'POST', {});
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : 'Could not sign out.',
+      );
+      return;
+    }
+    try {
+      if (account) sessionStorage.removeItem(`sfa-demo:${account.id}`);
+    } catch {
+      /* Storage can be unavailable. */
+    }
+    setRestoredAccountId(null);
+    setAuthScreen('login');
+    setAccount(null);
+    setApprovalNotice(null);
+    setSignedIn(false);
+    setName('');
+    setShopName('');
+    setPhone('');
+    setAddress('');
+    setLocation(null);
+    setCart({});
+    setOrders([]);
+    setCatalog([]);
+    setSelectedProduct(null);
+    setConfirmed(false);
+    setView('shop');
+    setAuthError('');
+    setAuthBusy(false);
+  };
+  const productCount = (id: number) =>
+    (cart[id] || 0) +
+    (cart[`${id}:pack`] || 0) +
+    (cart[`${id}:alternate`] || 0);
+  const lines = catalog
+    .flatMap((p) => [
+      { ...p, lineKey: String(p.id), quantity: cart[p.id] || 0 },
+      ...(p.packUnit
+        ? [
+            {
+              ...p,
+              lineKey: `${p.id}:pack`,
+              unit: p.packUnit,
+              price: p.packPrice ?? (p.price > 5 ? 4 : 2.5),
+              quantity: cart[`${p.id}:pack`] || 0,
+            },
+          ]
+        : []),
+      ...(p.alternateUnit
+        ? [
+            {
+              ...p,
+              lineKey: `${p.id}:alternate`,
+              unit: p.alternateUnit,
+              price: p.alternatePrice ?? p.price,
+              quantity: cart[`${p.id}:alternate`] || 0,
+            },
+          ]
+        : []),
+    ])
+    .filter((p) => p.quantity > 0);
+  const count = lines.reduce((n, p) => n + p.quantity, 0);
+  const total = lines.reduce((n, p) => n + p.price * p.quantity, 0);
+  const products = catalog.filter(
+    (p) =>
+      (category === 'All' || p.category === category) &&
+      `${p.name} ${p.code}`.toLowerCase().includes(search.toLowerCase()),
+  );
+  const pendingCount = orders.filter((order) => (order.status || 'pending').toLowerCase() === 'pending').length;
+  const completedCount = orders.filter((order) => ['completed', 'delivered'].includes((order.status || '').toLowerCase())).length;
+  const orderValue = orders.filter((order) => !['cancelled', 'canceled', 'rejected'].includes((order.status || '').toLowerCase())).reduce((sum, order) => sum + order.total, 0);
+  const topProducts = topProductIds.flatMap((id) => { const product = catalog.find((item) => item.id === id); return product ? [product] : []; });
+  const sampleTopProducts = ['Vital', 'Mee Chiet', 'OM'].flatMap((brand) => {
+    const product = catalog.find((item) => item.category === brand);
+    return product ? [product] : [];
+  });
+  const displayedTopProducts = topProducts.length ? topProducts : sampleTopProducts;
+  const renderProductCard = (p: ProductItem) => (
+<article
+                    className="product-card-item shop-product-row"
+                    key={p.id}
+                  >
+                    <div className="card-thumb-box">
+                      <Image
+                        unoptimized
+                        width={180}
+                        height={180}
+                        src={p.image}
+                        alt={p.name}
+                        className="card-thumb-img"
+                      />
+                    </div>
+                    <div className="card-info-box">
+                      <h3 className="card-product-name">{p.name}</h3>
+                      <span className="card-product-sku">{p.code}</span>
+                      <span className="card-product-price">
+                        ${formatMoney(p.price)} / {t(p.unit)}
+                      </span>
+                    </div>
+                    <div className="card-action-box">
+                      <button
+                        type="button"
+                        className={
+                          productCount(p.id) > 0
+                            ? 'card-qty-badge'
+                            : 'card-add-btn'
+                        }
+                        aria-label={
+                          productCount(p.id) > 0
+                            ? t('Edit quantity for {name}', { name: p.name })
+                            : t('Add {name} to cart', { name: p.name })
+                        }
+                        onClick={() => setSelectedProduct(p)}
+                      >
+                        {productCount(p.id) > 0 ? (
+                          productCount(p.id)
+                        ) : (
+                          <Plus size={16} />
+                        )}
+                      </button>
+                    </div>
+                  </article>
+  );
+  const checkout = () => {
+    if (!deliveryAddress) setDeliveryAddress(address);
+    if (!deliveryDate) setDeliveryDate(todayInCambodia());
+    if (!deliveryLocation) setDeliveryLocation(location);
+    setView('checkout');
+  };
+
+  useEffect(() => {
+    if (!active) return;
+    const versionRef = requestVersion;
+    const initial = window.setTimeout(() => {
+      void refreshAccount();
+    }, 0);
+    return () => {
+      window.clearTimeout(initial);
+      versionRef.current++;
+    };
+  }, [active, refreshAccount]);
+  useEffect(() => {
+    if (!active || !account || account.status === 'approved') return;
+    const interval = window.setInterval(() => {
+      void refreshAccount();
+    }, 10000);
+    return () => window.clearInterval(interval);
+  }, [active, account, refreshAccount]);
+
+  const accountId = account?.id;
+  useEffect(() => {
+    if (!accountId) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = JSON.parse(
+          sessionStorage.getItem(`sfa-demo:${accountId}`) || 'null',
+        );
+        if (saved && saved.version === 1) {
+          if (
+            saved.cart &&
+            typeof saved.cart === 'object' &&
+            !Array.isArray(saved.cart)
+          ) {
+            setCart(
+              Object.fromEntries(
+                Object.entries(saved.cart).filter(
+                  ([key, qty]) =>
+                    /^\d+(:pack|:alternate)?$/.test(key) &&
+                    typeof qty === 'number' &&
+                    Number.isInteger(qty) &&
+                    qty >= 0 &&
+                    qty <= 10000,
+                ),
+              ) as Record<string, number>,
+            );
+          }
+          if (
+            ['shop', 'cart', 'orders', 'account', 'checkout', 'bag'].includes(
+              saved.view,
+            )
+          )
+            setView(saved.view);
+          if (['All', 'Vital', 'Mee Chiet', 'OM'].includes(saved.category))
+            setCategory(saved.category);
+          if (['list', 'grid'].includes(saved.productView))
+            setProductView(saved.productView);
+          if (typeof saved.search === 'string') setSearch(saved.search);
+          if (typeof saved.deliveryAddress === 'string')
+            setDeliveryAddress(saved.deliveryAddress);
+          if (typeof saved.deliveryDate === 'string')
+            setDeliveryDate(saved.deliveryDate);
+          if (typeof saved.deliveryTime === 'string')
+            setDeliveryTime(saved.deliveryTime);
+          if (typeof saved.deliveryNotes === 'string')
+            setDeliveryNotes(saved.deliveryNotes);
+          if (
+            saved.deliveryLocation &&
+            typeof saved.deliveryLocation.lat === 'number' &&
+            typeof saved.deliveryLocation.lng === 'number'
+          )
+            setDeliveryLocation(saved.deliveryLocation);
+        }
+      } catch {
+        /* Ignore stale or unavailable demo storage. */
+      }
+      setRestoredAccountId(accountId);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [accountId]);
+  useEffect(() => {
+    if (!accountId || restoredAccountId !== accountId) return;
+    try {
+      sessionStorage.setItem(
+        `sfa-demo:${accountId}`,
+        JSON.stringify({
+          version: 1,
+          cart,
+          view,
+          category,
+          productView,
+          search,
+          deliveryAddress,
+          deliveryDate,
+          deliveryTime,
+          deliveryNotes,
+          deliveryLocation,
+        }),
+      );
+    } catch {
+      /* Shopping still works if browser storage is unavailable. */
+    }
+  }, [
+    accountId,
+    restoredAccountId,
+    cart,
+    view,
+    category,
+    productView,
+    search,
+    deliveryAddress,
+    deliveryDate,
+    deliveryTime,
+    deliveryNotes,
+    deliveryLocation,
+  ]);
+
+  if (account && account.status !== 'approved') {
+    return (
+      <CustomerLanguageProvider value={customerLanguage}>
+        <CustomerApprovalScreen
+          name={account.name}
+          shopName={account.shopName}
+          phone={account.phone}
+          status={account.status}
+          rejectionReason={account.rejectionReason}
+          checking={authBusy}
+          error={t(authError)}
+          notice={approvalNotice}
+          onDismissNotice={() => setApprovalNotice(null)}
+          onCheckStatus={() => {
+            void refreshAccount();
+          }}
+          onContinue={() => {
+            void refreshAccount();
+          }}
+          onBackToLogin={() => {
+            void logout();
+          }}
+        />
+      </CustomerLanguageProvider>
+    );
+  }
+
+  if (!signedIn && authScreen === 'login') {
+    return (
+      <CustomerLanguageProvider value={customerLanguage}>
+        <CustomerLogin
+          onRegister={() => {
+            setAuthError('');
+            setAuthScreen('register');
+          }}
+          onLogin={async (inputPhone) => {
+            requestVersion.current++;
+            try {
+              const { customer } = await customerRequest<{
+                customer: LocalCustomer;
+              }>('login', 'POST', { phone: inputPhone });
+              setApprovalNotice(
+                customer.status === 'pending' ? 'pending' : null,
+              );
+              applyAccount(customer);
+              setView('shop');
+              await refreshAccount();
+              return null;
+            } catch (error) {
+              return error instanceof Error
+                ? error.message
+                : 'Could not log in.';
+            }
+          }}
+        />
+      </CustomerLanguageProvider>
+    );
+  }
+
+  if (!signedIn) {
+    return (
+      <CustomerLanguageProvider value={customerLanguage}>
+        <div
+          className="customer-store customer-registration-screen"
+          lang={language}
+        >
+          <DeviceStatusBar time="9:41" />
+          <div className="shop-content shop-registration">
+            <form
+              className="shop-form customer-register-form"
+              onSubmit={async (event) => {
+                event.preventDefault();
+                if (
+                  !name.trim() ||
+                  !shopName.trim() ||
+                  !phone.trim() ||
+                  !address.trim() ||
+                  !location ||
+                  authBusy
+                )
+                  return;
+                requestVersion.current++;
+                setAuthBusy(true);
+                setAuthError('');
+                try {
+                  const { customer } = await customerRequest<{
+                    customer: LocalCustomer;
+                  }>('register', 'POST', {
+                    name,
+                    shopName,
+                    phone,
+                    address,
+                    location,
+                  });
+                  setApprovalNotice(
+                    customer.status === 'pending' ? 'registered' : null,
+                  );
+                  applyAccount(customer);
+                } catch (error) {
+                  setAuthError(
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not register.',
+                  );
+                } finally {
+                  setAuthBusy(false);
+                }
+              }}
+            >
+              <div className="shop-registration-brand">
+                <Image
+                  className="shop-registration-logo"
+                  src="/assets/one-fraternity-logo.svg"
+                  alt="One Fraternity logo"
+                  width={96}
+                  height={96}
+                  unoptimized
+                  priority
+                />
+              </div>
+              <div className="registration-intro">
+                <h2>{t('Create your account')}</h2>
+                <p>{t('Enter your details to start shopping.')}</p>
+              </div>
+              <div className="registration-name-fields">
+                <label>
+                  {t('Name')}{' '}
+                  <span className="registration-input-wrap">
+                    <UserRound size={18} aria-hidden="true" />
+                    <input
+                      required
+                      autoComplete="name"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      placeholder={t('Enter your full name')}
+                      pattern={'.*\\S.*'}
+                      maxLength={100}
+                    />
+                  </span>
+                </label>
+                <label>
+                  {t('Shop Name')}{' '}
+                  <span className="registration-input-wrap">
+                    <Store size={18} aria-hidden="true" />
+                    <input
+                      required
+                      autoComplete="organization"
+                      value={shopName}
+                      onChange={(event) => setShopName(event.target.value)}
+                      placeholder={t('Enter your shop name')}
+                      pattern={'.*\\S.*'}
+                      maxLength={150}
+                    />
+                  </span>
+                </label>
+              </div>
+              <label htmlFor="registration-phone">
+                {t('Phone')}{' '}
+                <span className="registration-input-wrap">
+                  <Phone size={18} aria-hidden="true" />
+                  <PhoneNumberInput
+                    id="registration-phone"
+                    required
+                    autoComplete="tel"
+                    value={phone}
+                    onValueChange={setPhone}
+                    placeholder="e.g. 012 345 678"
+                    pattern={'[+0-9 \\(\\)\\-]{8,20}'}
+                  />
+                </span>
+              </label>
+              {active && (
+                <CustomerLocationPicker
+                  compact
+                  value={location}
+                  address={address}
+                  onAddressChange={setAddress}
+                  onChange={(point) => {
+                    if (
+                      location?.lat !== point.lat ||
+                      location?.lng !== point.lng
+                    )
+                      setAddress('');
+                    setLocation(point);
+                  }}
+                />
+              )}
+              <button
+                className="shop-primary"
+                type="submit"
+                disabled={!location || authBusy}
+              >
+                {authBusy ? 'Submitting…' : t('Register')}
+              </button>
+              {authError && (
+                <p className="customer-auth-error" role="alert">
+                  {t(authError)}
+                </p>
+              )}
+              <p className="customer-auth-switch">
+                {t('Already have an account?')}{' '}
+                <button type="button" onClick={() => setAuthScreen('login')}>
+                  {t('Log in')}{' '}
+                </button>
+              </p>
+            </form>
+          </div>
+        </div>
+      </CustomerLanguageProvider>
+    );
+  }
+
+  return (
+    <CustomerLanguageProvider value={customerLanguage}>
+      <div className="customer-store" lang={language}>
+        <DeviceStatusBar time="9:41" />
+        {view === 'orders' ? null : view === 'checkout' ? (
+          <header className="cart-view-nav customer-checkout-nav">
+            <button
+              type="button"
+              className="nav-back-button-with-name"
+              aria-label={t('Back to cart')}
+              onClick={() => setView('bag')}
+            >
+              <Image
+                src="/assets/arrow-left.svg"
+                alt=""
+                width={20}
+                height={20}
+                className="nav-back-arrow"
+                unoptimized
+              />
+            </button>
+            <div className="cart-title-group">
+              <h1 className="cart-header-title">{t('Review Order')}</h1>
+            </div>
+            <div className="nav-spacer" aria-hidden="true" />
+          </header>
+        ) : (
+          <header
+            className={`shop-header ${view === 'shop' ? 'shop-home-header' : ''}`}
+          >
+            {view === 'shop' ? (
+              <button
+                type="button"
+                className="shop-profile-greeting"
+                onClick={() => setView('account')}
+                aria-label={t('Open profile for {name}', {
+                  name: homeShopName,
+                })}
+              >
+                <span className="shop-greeting-avatar" aria-hidden="true">
+                  {homeShopName
+                    .trim()
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part) => part[0])
+                    .join('')
+                    .toUpperCase()}
+                </span>
+                <span className="shop-greeting-text">
+                  <span>{t('Hello,')}</span>
+                  <h1>{homeShopName}</h1>
+                  <span className="shop-greeting-profile-link">
+                    {t('View profile')}{' '}
+                    <ChevronRight size={11} aria-hidden="true" />
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <h1>{view === 'cart' ? t('Orders') : view === 'bag' ? t('Shopping cart') : t('My profile')}</h1>
+            )}
+            <CustomerLanguageSwitcher />
+          </header>
+        )}
+        <div
+          className={`shop-content ${view === 'orders' ? 'customer-orders-content' : ''}`}
+        >
+          {authError && (
+            <p className="customer-auth-error" role="alert">
+              {t(authError)}
+            </p>
+          )}
+          {view === 'shop' && (
+            <div className="customer-landing">
+              <section className="home-overview">
+              <div className="customer-landing-section-heading">
+                <h2>{t('Order overview')}</h2><span className="home-period">{t('All time')}</span>
+              </div>
+              <section className="home-kpis" aria-label={t('Order overview')}>
+                {[
+                  { label: 'Pending orders', value: formatQuantity(pendingCount), icon: Clock3, tone: 'pending' },
+                  { label: 'Total orders', value: formatQuantity(orders.length), icon: Package, tone: 'total' },
+                  { label: 'Completed orders', value: formatQuantity(completedCount), icon: CheckCircle2, tone: 'completed' },
+                  { label: 'Order value', value: `$${formatMoney(orderValue)}`, icon: TrendingUp, tone: 'value' },
+                ].map((metric) => (
+                  <div className={`home-kpi is-${metric.tone}`} key={metric.label}>
+                    <span className="home-kpi-icon"><metric.icon size={18} aria-hidden="true" /></span>
+                    <strong>{metric.value}</strong><span>{t(metric.label)}</span>
+                  </div>
+                ))}
+              </section>
+              </section>
+              <section className="home-brands">
+              <div className="customer-landing-section-heading">
+                <h2>{t('Discover our brands')}</h2>
+                <button onClick={() => { setCategory('All'); setSearch(''); setView('cart'); }}>{t('View all')} <ChevronRight size={14} /></button>
+              </div>
+              <CustomerHomeBanners onBrowseCategory={(category) => { setCategory(category); setSearch(''); setView('cart'); }} />
+              </section>
+              <section className="home-top-products">
+                <div className="customer-landing-section-heading">
+                  <h2>{t('Top sellers in your area')}</h2>
+                </div>
+                {topProducts.length > 0 && <p className="home-section-note">{t('Within 10 km · Last 30 days · By sales value')}</p>}
+                {displayedTopProducts.length ? <div className="shop-product-list">
+                  {displayedTopProducts.map(renderProductCard)}
+                </div> : <div className="home-sales-empty"><TrendingUp size={24} aria-hidden="true" /><strong>{t('No nearby sales yet')}</strong><p>{t('Popular products will appear here as orders are placed in your area.')}</p><button onClick={() => setView('cart')}>{t('Browse products')} <ChevronRight size={14} /></button></div>}
+              </section>
+
+            </div>
+          )}
+          {view === 'cart' && (
+            <>
+              <label className="shop-search">
+                <Search size={18} />
+                <input
+                  aria-label={t('Search products')}
+                  placeholder={t('Search products or brands')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </label>
+              <fieldset
+                className="shop-categories"
+                aria-label={t('Product categories')}
+              >
+                {['All', 'Vital', 'Mee Chiet', 'OM'].map((c) => (
+                  <button
+                    key={t(c)}
+                    aria-pressed={category === c}
+                    onClick={() => setCategory(c)}
+                  >
+                    {t(c)}
+                  </button>
+                ))}
+              </fieldset>
+              <div className="shop-section-title">
+                <h2>
+                  {category === 'All' ? t('All Products') : category} (
+                  {products.length})
+                </h2>
+                <div className="shop-view-controls">
+                  <fieldset
+                    className="shop-view-toggle"
+                    aria-label={t('Product view')}
+                  >
+                    <button
+                      type="button"
+                      aria-label={t('List view')}
+                      title={t('List view')}
+                      aria-pressed={productView === 'list'}
+                      onClick={() => setProductView('list')}
+                    >
+                      <List size={17} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={t('Grid view')}
+                      title={t('Grid view')}
+                      aria-pressed={productView === 'grid'}
+                      onClick={() => setProductView('grid')}
+                    >
+                      <LayoutGrid size={17} />
+                    </button>
+                  </fieldset>
+                </div>
+              </div>
+              <div
+                className={`shop-product-list ${productView === 'grid' ? 'shop-product-grid' : ''}`}
+              >
+                {products.map(renderProductCard)}
+              </div>
+              {!products.length && (
+                <div className="shop-empty">
+                  <Search />
+                  <h2>{t('No products found')}</h2>
+                  <p>{t('Try another name or category.')}</p>
+                  <button
+                    onClick={() => {
+                      setSearch('');
+                      setCategory('All');
+                    }}
+                  >
+                    {t('Clear filters')}{' '}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+          {view === 'bag' && (
+            <>
+              {!lines.length ? (
+                <div className="shop-empty">
+                  <ShoppingBag size={42} />
+                  <h2>{t('Your cart is empty')}</h2>
+                  <p>{t('Find your everyday favorites in the shop.')}</p>
+                  <button
+                    className="shop-primary"
+                    onClick={() => setView('cart')}
+                  >
+                    {t('Browse products')}{' '}
+                  </button>
+                </div>
+              ) : (
+                <CartScreen
+                  showScheme={false}
+                  showCustomerName={false}
+                  showTransactionBadges={false}
+                  allowManualPromotions={false}
+                  initialSelectedSchemeId="no-scheme"
+                  customerName={signedIn ? name : 'Shop'}
+                  customerPhone={signedIn ? phone : undefined}
+                  cartLines={lines.map((p) => ({
+                    id: p.lineKey,
+                    productId: p.id,
+                    productName: p.name,
+                    productCode: p.code,
+                    productImage: p.image,
+                    imageFit: p.imageFit,
+                    unit: p.unit,
+                    tier: 'STD',
+                    quantity: p.quantity,
+                    unitPrice: p.price,
+                    totalPrice: p.quantity * p.price,
+                  }))}
+                  onBack={() => setView('cart')}
+                  onReviewOrder={checkout}
+                  onEditProduct={(id) =>
+                    setSelectedProduct(catalog.find((p) => p.id === id) || null)
+                  }
+                />
+              )}
+            </>
+          )}
+          {view === 'account' && (
+            <CustomerProfile
+              name={name}
+              shopName={shopName}
+              phone={phone}
+              address={address}
+              location={location}
+              active={active}
+              orderCount={orders.length}
+              cartCount={count}
+              onCart={() => setView('bag')}
+              onSave={async (details) => {
+                const { customer } = await customerRequest<{
+                  customer: LocalCustomer;
+                }>('profile', 'PATCH', details);
+                applyAccount(customer);
+              }}
+              onOrders={() => setView('orders')}
+              onSignOut={() => {
+                void logout();
+              }}
+            />
+          )}
+          {view === 'checkout' && (
+            <form
+              className="shop-form customer-checkout-form"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!count || !signedIn || orderBusy) return;
+                setOrderBusy(true);
+                setAuthError('');
+                try {
+                  const { order } = await customerRequest<{ order: Order }>(
+                    'orders',
+                    'POST',
+                    {
+                      address: deliveryAddress,
+                      deliveryDate,
+                      deliveryTime,
+                      notes: deliveryNotes,
+                      deliveryLocation: deliveryLocation || location,
+                      lines: lines.map((p) => ({
+                        productId: p.id,
+                        unit: p.unit,
+                        quantity: p.quantity,
+                      })),
+                    },
+                  );
+                  setOrders((current) => [order, ...current]);
+                  setCart({});
+                  setDeliveryAddress('');
+                  setDeliveryDate('');
+                  setDeliveryTime('');
+                  setDeliveryNotes('');
+                  setDeliveryLocation(null);
+                  setDeliveryMapOpen(false);
+                  setConfirmed(true);
+                  setView('orders');
+                } catch (error) {
+                  setAuthError(
+                    error instanceof Error
+                      ? error.message
+                      : 'Could not place order.',
+                  );
+                  if (
+                    error instanceof CustomerApiError &&
+                    [401, 403].includes(error.status)
+                  )
+                    await refreshAccount();
+                } finally {
+                  setOrderBusy(false);
+                }
+              }}
+            >
+              <h2>{t('Delivery details')}</h2>
+              <div className="shop-delivery">
+                <UserRound size={20} />
+                <div>
+                  <strong>{name}</strong>
+                  <p>{phone}</p>
+                </div>
+              </div>
+              <div className="checkout-schedule-fields">
+                <label>
+                  <span>
+                    <CalendarDays size={16} aria-hidden="true" />{' '}
+                    {t('Delivery Date')}{' '}
+                  </span>
+                  <input
+                    type="date"
+                    required
+                    min={todayInCambodia()}
+                    value={deliveryDate}
+                    onChange={(event) => setDeliveryDate(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>
+                    <Clock3 size={16} aria-hidden="true" />{' '}
+                    {t('Delivery Time')}{' '}
+                  </span>
+                  <input
+                    type="time"
+                    required
+                    value={deliveryTime}
+                    onChange={(event) => setDeliveryTime(event.target.value)}
+                  />
+                </label>
+              </div>
+              <div className="checkout-location-field">
+                <div className="checkout-location-label">
+                  <label htmlFor="checkout-location">
+                    <MapPin size={16} aria-hidden="true" />{' '}
+                    {t('Delivery Location')}{' '}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setDeliveryMapOpen((current) => !current)}
+                    aria-expanded={deliveryMapOpen}
+                  >
+                    {deliveryMapOpen ? t('Hide map') : t('Change on map')}
+                  </button>
+                </div>
+                <textarea
+                  id="checkout-location"
+                  required
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                  placeholder={t('House, street, Sangkat, Khan and city')}
+                  maxLength={500}
+                />
+                {deliveryMapOpen && (
+                  <CustomerLocationPicker
+                    compact
+                    value={deliveryLocation || location}
+                    onChange={setDeliveryLocation}
+                    address={deliveryAddress}
+                    onAddressChange={setDeliveryAddress}
+                    hideAddressField
+                  />
+                )}
+              </div>
+              <label>
+                <span>
+                  <StickyNote size={16} aria-hidden="true" /> {t('Notes')}{' '}
+                  <small className="checkout-optional">{t('(optional)')}</small>
+                </span>
+                <textarea
+                  value={deliveryNotes}
+                  onChange={(event) => setDeliveryNotes(event.target.value)}
+                  placeholder={t(
+                    'Delivery instructions, landmarks or a contact person',
+                  )}
+                  maxLength={1000}
+                />
+              </label>
+              <CustomerCheckoutItems lines={lines} />
+              <div className="checkout-payment-method">
+                <span>{t('Payment')}</span>
+                <strong>{t('Cash on delivery')}</strong>
+              </div>
+              <button
+                className="shop-primary"
+                type="submit"
+                disabled={!count || orderBusy}
+              >
+                {t('Submit Order')}{' '}
+              </button>
+              <p className="shop-demo">
+                {t(
+                  'For preview only. No payment is collected and no delivery is booked.',
+                )}
+              </p>
+            </form>
+          )}
+          {view === 'orders' && (
+            <CustomerOrders
+              orders={orders}
+              shopName={shopName}
+              confirmed={confirmed}
+              onDismissConfirmation={() => setConfirmed(false)}
+              onBrowse={() => setView('cart')}
+              onReorder={(order) => {
+                const additions: Record<string, number> = {};
+                for (const line of order.lines || []) {
+                  const product = catalog.find(
+                    (item) => item.id === line.productId,
+                  );
+                  if (!product) continue;
+                  const key =
+                    line.unit === product.unit
+                      ? String(product.id)
+                      : product.packUnit && line.unit === product.packUnit
+                        ? `${product.id}:pack`
+                        : product.alternateUnit &&
+                            line.unit === product.alternateUnit
+                          ? `${product.id}:alternate`
+                          : null;
+                  if (key)
+                    additions[key] = (additions[key] || 0) + line.quantity;
+                }
+                if (!Object.keys(additions).length) {
+                  setAuthError(
+                    'These products are no longer available. Please browse the catalog.',
+                  );
+                  return;
+                }
+                setCart((current) => {
+                  const next = { ...current };
+                  for (const [key, quantity] of Object.entries(additions))
+                    next[key] = Math.min(10000, (next[key] || 0) + quantity);
+                  return next;
+                });
+                setView('bag');
+              }}
+            />
+          )}
+        </div>
+        {selectedProduct && (
+          <div className="customer-product-overlay">
+            <AddToCartScreen
+              key={selectedProduct.id}
+              product={selectedProduct}
+              customerName={signedIn ? name : 'Customer shop'}
+              initialTiers={{
+                STD: cart[selectedProduct.id] || 0,
+                TDD: 0,
+                PROMO: 0,
+                FOC: 0,
+              }}
+              initialPackQuantity={cart[`${selectedProduct.id}:pack`] || 0}
+              initialAlternateQuantity={
+                cart[`${selectedProduct.id}:alternate`] || 0
+              }
+              onBack={() => setSelectedProduct(null)}
+              onAddToCart={(
+                product,
+                _totalQuantity,
+                tiers,
+                alternateQuantity = 0,
+                packQuantity = 0,
+              ) => {
+                setCart((current) => ({
+                  ...current,
+                  [product.id]: tiers?.STD || 0,
+                  [`${product.id}:pack`]: packQuantity,
+                  [`${product.id}:alternate`]: alternateQuantity,
+                }));
+                setSelectedProduct(null);
+              }}
+            />
+          </div>
+        )}
+        {view === 'cart' && count > 0 && !selectedProduct && (
+          <div className="customer-floating-cart">
+            <button
+              type="button"
+              className="floating-cart-banner customer-cart-banner"
+              onClick={() => setView('bag')}
+              aria-label={t('View your cart, {count} items, total ${total}', {
+                count: formatQuantity(count),
+                total: formatMoney(total),
+              })}
+            >
+              <span className="cart-banner-text">{t('View your cart')}</span>
+              <span
+                className="cart-banner-count"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                {formatQuantity(count)}
+              </span>
+            </button>
+          </div>
+        )}
+        {(['shop', 'cart', 'orders'] as const).some((id) => customerNavVisibility[id]) && (
+          <nav className="shop-nav" aria-label={t('Customer navigation')}>
+            {(
+              [
+                { id: 'shop', label: t('Home'), icon: Home },
+                {
+                  id: 'cart',
+                  label: t('Orders'),
+                  icon: ShoppingBag,
+                },
+                { id: 'orders', label: t('My Orders'), icon: Package },
+              ] as const
+            )
+              .filter((item) => customerNavVisibility[item.id])
+              .map((item) => (
+                <button
+                  key={item.id}
+                  aria-current={(view === item.id || (item.id === 'cart' && (view === 'bag' || view === 'checkout'))) ? 'page' : undefined}
+                  onClick={() => {
+                    setView(item.id);
+                  }}
+                >
+                  <item.icon size={21} />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+          </nav>
+        )}
+      </div>
+    </CustomerLanguageProvider>
+  );
+}

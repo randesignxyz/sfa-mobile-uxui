@@ -1,4 +1,5 @@
 'use client';
+import { useCustomerLanguage } from '@/context/CustomerLanguageContext';
 
 import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -111,6 +112,7 @@ export function AddToCartScreen({
   onBack,
   onAddToCart,
 }: AddToCartScreenProps) {
+  const { t } = useCustomerLanguage();
   const isEditingCartItem = initialTiers
     ? Object.values(initialTiers).some((quantity) => quantity > 0) ||
       initialPackQuantity > 0 ||
@@ -118,8 +120,11 @@ export function AddToCartScreen({
     : product.count > 0;
 
   // Store quantities for each tier based on initial product state
-  const [tierQuantities, setTierQuantities] = useState<Record<PriceTier, number>>(() => {
-    if (initialTiers) return { STD: initialTiers.STD, TDD: 0, PROMO: 0, FOC: 0 };
+  const [tierQuantities, setTierQuantities] = useState<
+    Record<PriceTier, number>
+  >(() => {
+    if (initialTiers)
+      return { STD: initialTiers.STD, TDD: 0, PROMO: 0, FOC: 0 };
     if (product.count > 0) {
       return { STD: product.count, TDD: 0, PROMO: 0, FOC: 0 };
     }
@@ -128,13 +133,21 @@ export function AddToCartScreen({
 
   const activeTier: PriceTier = 'STD';
   const [showKeyboard, setShowKeyboard] = useState(false);
-  const [activeInputField, setActiveInputField] = useState<'main' | 'pack' | 'alternate'>('main');
+  const [activeInputField, setActiveInputField] = useState<
+    'main' | 'pack' | 'alternate'
+  >('main');
 
   const [packQuantity, setPackQuantity] = useState(initialPackQuantity);
-  const [packInputValue, setPackInputValue] = useState(initialPackQuantity.toString());
+  const [packInputValue, setPackInputValue] = useState(
+    initialPackQuantity.toString(),
+  );
 
-  const [alternateQuantity, setAlternateQuantity] = useState(initialAlternateQuantity);
-  const [alternateInputValue, setAlternateInputValue] = useState(initialAlternateQuantity.toString());
+  const [alternateQuantity, setAlternateQuantity] = useState(
+    initialAlternateQuantity,
+  );
+  const [alternateInputValue, setAlternateInputValue] = useState(
+    initialAlternateQuantity.toString(),
+  );
 
   const currentTierConfig = TIERS[activeTier];
   const activeUnitPrice = product.price * currentTierConfig.rateMultiplier;
@@ -169,7 +182,13 @@ export function AddToCartScreen({
       packQuantity * packUnitPrice +
       alternateQuantity * alternateUnitPrice
     );
-  }, [summaryBreakdown, packQuantity, packUnitPrice, alternateQuantity, alternateUnitPrice]);
+  }, [
+    summaryBreakdown,
+    packQuantity,
+    packUnitPrice,
+    alternateQuantity,
+    alternateUnitPrice,
+  ]);
 
   const totalQuantity = useMemo(() => {
     return (
@@ -276,7 +295,9 @@ export function AddToCartScreen({
     }
   };
 
-  const handleQuantityInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleQuantityInputChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const val = e.target.value.replace(/[^0-9]/g, '');
     if (val === '') {
       setInputValue('');
@@ -322,7 +343,9 @@ export function AddToCartScreen({
     }
   };
 
-  const handleAlternateInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAlternateInputChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const val = e.target.value.replace(/[^0-9]/g, '');
     if (val === '') {
       setAlternateInputValue('');
@@ -335,7 +358,10 @@ export function AddToCartScreen({
   };
 
   const handleAlternateBlur = () => {
-    if (alternateInputValue === '' || isNaN(parseInt(alternateInputValue, 10))) {
+    if (
+      alternateInputValue === '' ||
+      isNaN(parseInt(alternateInputValue, 10))
+    ) {
       setAlternateInputValue('0');
       setAlternateQuantity(0);
     } else {
@@ -346,7 +372,13 @@ export function AddToCartScreen({
   };
 
   const handleConfirm = () => {
-    onAddToCart(product, totalQuantity, tierQuantities, alternateQuantity, packQuantity);
+    onAddToCart(
+      product,
+      totalQuantity,
+      tierQuantities,
+      alternateQuantity,
+      packQuantity,
+    );
   };
 
   return (
@@ -374,9 +406,17 @@ export function AddToCartScreen({
           type="button"
           className="nav-back-button-with-name"
           onClick={onBack}
-          aria-label={customerName ? `Back to ${customerName}` : 'Go back'}
+          aria-label={
+            customerName
+              ? t('Back to {name}', { name: customerName })
+              : t('Go back')
+          }
         >
-          <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
+          <img
+            src="/assets/arrow-left.svg"
+            alt="Back"
+            className="nav-back-arrow"
+          />
           {customerName && (
             <span className="nav-customer-name">{customerName}</span>
           )}
@@ -423,7 +463,7 @@ export function AddToCartScreen({
 
         {/* Enter Quantity Section */}
         <div className="quantity-section">
-          <h3 className="quantity-section-heading">Enter Quantity</h3>
+          <h3 className="quantity-section-heading">{t('Enter Quantity')}</h3>
 
           <div className="quantity-row">
             <div className="quantity-row-left">
@@ -441,15 +481,17 @@ export function AddToCartScreen({
                 )}
               </div>
               <div className="unit-details">
-                <span className="unit-name">{product.unit || 'Case'}</span>
+                <span className="unit-name">{t(product.unit || 'Case')}</span>
                 <span className="unit-price-rate">
-                  ${formatMoney(activeUnitPrice)}/ {product.unit || 'Case'}
+                  ${formatMoney(activeUnitPrice)}/ {t(product.unit || 'Case')}
                 </span>
               </div>
             </div>
 
             <div className="quantity-row-right">
-              <div className="unit-row-price">${formatMoney(currentQuantity * activeUnitPrice)}</div>
+              <div className="unit-row-price">
+                ${formatMoney(currentQuantity * activeUnitPrice)}
+              </div>
               <div className="quantity-input-wrap">
                 <input
                   type="text"
@@ -467,10 +509,12 @@ export function AddToCartScreen({
                   }}
                   onBlur={handleBlur}
                   className={`quantity-input-field ${
-                    showKeyboard && activeInputField === 'main' ? 'is-focused' : ''
+                    showKeyboard && activeInputField === 'main'
+                      ? 'is-focused'
+                      : ''
                   }`}
                   placeholder="0"
-                  aria-label="Enter quantity"
+                  aria-label={t('Enter quantity')}
                 />
               </div>
             </div>
@@ -493,14 +537,16 @@ export function AddToCartScreen({
                   )}
                 </div>
                 <div className="unit-details">
-                  <span className="unit-name">{product.packUnit}</span>
+                  <span className="unit-name">{t(product.packUnit)}</span>
                   <span className="unit-price-rate">
-                    ${formatMoney(packUnitPrice)}/ {product.packUnit}
+                    ${formatMoney(packUnitPrice)}/ {t(product.packUnit)}
                   </span>
                 </div>
               </div>
               <div className="quantity-row-right">
-                <div className="unit-row-price">${formatMoney(packQuantity * packUnitPrice)}</div>
+                <div className="unit-row-price">
+                  ${formatMoney(packQuantity * packUnitPrice)}
+                </div>
                 <div className="quantity-input-wrap">
                   <input
                     type="text"
@@ -518,10 +564,12 @@ export function AddToCartScreen({
                     }}
                     onBlur={handlePackBlur}
                     className={`quantity-input-field ${
-                      showKeyboard && activeInputField === 'pack' ? 'is-focused' : ''
+                      showKeyboard && activeInputField === 'pack'
+                        ? 'is-focused'
+                        : ''
                     }`}
                     placeholder="0"
-                    aria-label={`Enter ${product.packUnit} quantity`}
+                    aria-label={`Enter ${t(product.packUnit)} quantity`}
                   />
                 </div>
               </div>
@@ -545,14 +593,17 @@ export function AddToCartScreen({
                   )}
                 </div>
                 <div className="unit-details">
-                  <span className="unit-name">{product.alternateUnit}</span>
+                  <span className="unit-name">{t(product.alternateUnit)}</span>
                   <span className="unit-price-rate">
-                    ${formatMoney(alternateUnitPrice)}/ {product.alternateUnit}
+                    ${formatMoney(alternateUnitPrice)}/{' '}
+                    {t(product.alternateUnit)}
                   </span>
                 </div>
               </div>
               <div className="quantity-row-right">
-                <div className="unit-row-price">${formatMoney(alternateQuantity * alternateUnitPrice)}</div>
+                <div className="unit-row-price">
+                  ${formatMoney(alternateQuantity * alternateUnitPrice)}
+                </div>
                 <div className="quantity-input-wrap">
                   <input
                     type="text"
@@ -570,10 +621,12 @@ export function AddToCartScreen({
                     }}
                     onBlur={handleAlternateBlur}
                     className={`quantity-input-field ${
-                      showKeyboard && activeInputField === 'alternate' ? 'is-focused' : ''
+                      showKeyboard && activeInputField === 'alternate'
+                        ? 'is-focused'
+                        : ''
                     }`}
                     placeholder="0"
-                    aria-label={`Enter ${product.alternateUnit} quantity`}
+                    aria-label={`Enter ${t(product.alternateUnit)} quantity`}
                   />
                 </div>
               </div>
@@ -583,11 +636,16 @@ export function AddToCartScreen({
       </div>
 
       {/* Sticky Bottom Total & CTA */}
-      <div className={`cart-screen-footer ${showKeyboard ? 'is-keyboard-open' : ''}`}>
+      <div
+        className={`cart-screen-footer ${showKeyboard ? 'is-keyboard-open' : ''}`}
+      >
         {totalQuantity > 0 && !showKeyboard ? (
-          <section className="footer-order-summary" aria-label="Order summary">
+          <section
+            className="footer-order-summary"
+            aria-label={t('Order summary')}
+          >
             <div className="footer-summary-heading">
-              <span>Order Summary</span>
+              <span>{t('Order Summary')}</span>
             </div>
             <div className="footer-summary-divider" />
 
@@ -595,14 +653,22 @@ export function AddToCartScreen({
               {summaryBreakdown.map((item) => {
                 const isFree = item.tier === 'FOC' || item.tier === 'TDD';
                 return (
-                  <div className={`footer-summary-line ${isFree ? 'is-promo-line' : ''}`} key={item.tier}>
+                  <div
+                    className={`footer-summary-line ${isFree ? 'is-promo-line' : ''}`}
+                    key={item.tier}
+                  >
                     <div className="footer-summary-details-group">
-                      <span className={`footer-summary-qty ${isFree ? 'is-promo-qty' : ''}`}>
-                        {isFree ? '+' : ''}{formatQuantity(item.qty)} x {product.unit || 'Case'}
+                      <span
+                        className={`footer-summary-qty ${isFree ? 'is-promo-qty' : ''}`}
+                      >
+                        {isFree ? '+' : ''}
+                        {formatQuantity(item.qty)} x {t(product.unit || 'Case')}
                       </span>
                       <TransactionTypeTag code={item.tier} />
                     </div>
-                    <span className={`footer-summary-price ${item.total === 0 ? 'is-zero-price' : ''}`}>
+                    <span
+                      className={`footer-summary-price ${item.total === 0 ? 'is-zero-price' : ''}`}
+                    >
                       ${formatMoney(item.total)}
                     </span>
                   </div>
@@ -612,7 +678,7 @@ export function AddToCartScreen({
                 <div className="footer-summary-line">
                   <div className="footer-summary-details-group">
                     <span className="footer-summary-qty">
-                      {formatQuantity(packQuantity)} x {product.packUnit}
+                      {formatQuantity(packQuantity)} x {t(product.packUnit)}
                     </span>
                     <TransactionTypeTag code="STD" />
                   </div>
@@ -625,7 +691,8 @@ export function AddToCartScreen({
                 <div className="footer-summary-line">
                   <div className="footer-summary-details-group">
                     <span className="footer-summary-qty">
-                      {formatQuantity(alternateQuantity)} x {product.alternateUnit}
+                      {formatQuantity(alternateQuantity)} x{' '}
+                      {t(product.alternateUnit)}
                     </span>
                     <TransactionTypeTag code="STD" />
                   </div>
@@ -635,27 +702,37 @@ export function AddToCartScreen({
                 </div>
               )}
               {automaticPromotions.map((promotion) => (
-                <div className="footer-summary-line is-promo-line" key={promotion.type}>
+                <div
+                  className="footer-summary-line is-promo-line"
+                  key={promotion.type}
+                >
                   <div className="footer-summary-details-group">
                     <span className="footer-summary-qty is-promo-qty">
-                      +{formatQuantity(promotion.quantity)} x {product.unit || 'Case'}
+                      +{formatQuantity(promotion.quantity)} x{' '}
+                      {t(product.unit || 'Case')}
                     </span>
                     <TransactionTypeTag code={promotion.type} />
                   </div>
-                  <span className="footer-summary-price is-zero-price">$0.00</span>
+                  <span className="footer-summary-price is-zero-price">
+                    $0.00
+                  </span>
                 </div>
               ))}
             </div>
 
             <div className="cart-total-bar is-in-summary">
-              <span className="cart-total-label">Total</span>
-              <span className="cart-total-amount">${formatMoney(grandTotal)}</span>
+              <span className="cart-total-label">{t('Total')}</span>
+              <span className="cart-total-amount">
+                ${formatMoney(grandTotal)}
+              </span>
             </div>
           </section>
         ) : (
           <div className="cart-total-bar">
-            <span className="cart-total-label">Total</span>
-            <span className="cart-total-amount">${formatMoney(grandTotal)}</span>
+            <span className="cart-total-label">{t('Total')}</span>
+            <span className="cart-total-amount">
+              ${formatMoney(grandTotal)}
+            </span>
           </div>
         )}
 
@@ -674,8 +751,8 @@ export function AddToCartScreen({
           {isEditingCartItem
             ? totalQuantity === 0
               ? 'Remove from Cart'
-              : 'Update Cart'
-            : 'Add to Cart'}
+              : t('Update Cart')
+            : t('Add to Cart')}
         </button>
       </div>
 
@@ -684,11 +761,21 @@ export function AddToCartScreen({
         <div
           className="numeric-keyboard-panel"
           role="region"
-          aria-label="Numeric Keyboard"
+          aria-label={t('Numeric Keyboard')}
         >
           <div className="keyboard-grid">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num, i) => {
-              const subs = ['', 'ABC', 'DEF', 'GHI', 'JKL', 'MNO', 'PQRS', 'TUV', 'WXYZ'];
+              const subs = [
+                '',
+                'ABC',
+                'DEF',
+                'GHI',
+                'JKL',
+                'MNO',
+                'PQRS',
+                'TUV',
+                'WXYZ',
+              ];
               return (
                 <button
                   key={num}
@@ -706,7 +793,7 @@ export function AddToCartScreen({
               type="button"
               className="key-btn key-special"
               onClick={() => handleKeyPress('clear')}
-              aria-label="Clear"
+              aria-label={t('Clear')}
             >
               <span className="key-txt">C</span>
             </button>
@@ -721,7 +808,7 @@ export function AddToCartScreen({
               type="button"
               className="key-btn key-special key-backspace"
               onClick={() => handleKeyPress('backspace')}
-              aria-label="Backspace"
+              aria-label={t('Backspace')}
             >
               <svg
                 width="20"

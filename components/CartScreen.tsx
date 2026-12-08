@@ -1,9 +1,14 @@
 'use client';
+import { useCustomerLanguage } from '@/context/CustomerLanguageContext';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { TransactionTypeTag, TransactionTypeBadge } from '@/components/ui/transaction-type-tag';
+import {
+  TransactionTypeTag,
+  TransactionTypeBadge,
+} from '@/components/ui/transaction-type-tag';
 import { PriceTier, ProductItem } from './AddToCartScreen';
 import { OrderInvoicePreview } from './OrderInvoicePreview';
 import { DeviceStatusBar } from './DeviceStatusBar';
@@ -41,6 +46,10 @@ export type ComboGroup = {
 export type LinePromotionsMap = Record<string, LinePromotionItem[]>;
 
 interface CartScreenProps {
+  showScheme?: boolean;
+  showCustomerName?: boolean;
+  showTransactionBadges?: boolean;
+  allowManualPromotions?: boolean;
   cartLines: CartLineItem[];
   customerId?: string;
   customerName?: string;
@@ -62,7 +71,9 @@ interface CartScreenProps {
   initialAppliedGratisIds?: string[];
   onUpdateAppliedGratisIds?: (ids: string[]) => void;
   initialAppliedGratisQuantities?: Record<string, number>;
-  onUpdateAppliedGratisQuantities?: (quantities: Record<string, number>) => void;
+  onUpdateAppliedGratisQuantities?: (
+    quantities: Record<string, number>,
+  ) => void;
   schemes?: PromotionScheme[];
 }
 
@@ -431,19 +442,58 @@ export interface PromoTypeCatalogItem {
   desc: string;
 }
 
-export const PROMO_CATALOG_TYPES: Record<PromoDetailTab, PromoTypeCatalogItem[]> = {
+export const PROMO_CATALOG_TYPES: Record<
+  PromoDetailTab,
+  PromoTypeCatalogItem[]
+> = {
   'Special Promotion': [
-    { code: 'FOC', name: 'Free of Charge', desc: 'Bonus items attached to order' },
-    { code: 'TDL', name: 'Trade Discount Line', desc: 'Line item trade discount' },
-    { code: 'ECT', name: 'Empty Container', desc: 'Returnable container discount' },
-    { code: 'TDO', name: 'Trade Discount Order', desc: 'Order-level trade discount' },
-    { code: 'TDP', name: 'Trade Discount Product', desc: 'Product-level trade discount' },
-    { code: 'TRA', name: 'Trade Allowance', desc: 'General trade promotion allowance' },
+    {
+      code: 'FOC',
+      name: 'Free of Charge',
+      desc: 'Bonus items attached to order',
+    },
+    {
+      code: 'TDL',
+      name: 'Trade Discount Line',
+      desc: 'Line item trade discount',
+    },
+    {
+      code: 'ECT',
+      name: 'Empty Container',
+      desc: 'Returnable container discount',
+    },
+    {
+      code: 'TDO',
+      name: 'Trade Discount Order',
+      desc: 'Order-level trade discount',
+    },
+    {
+      code: 'TDP',
+      name: 'Trade Discount Product',
+      desc: 'Product-level trade discount',
+    },
+    {
+      code: 'TRA',
+      name: 'Trade Allowance',
+      desc: 'General trade promotion allowance',
+    },
   ],
   Gratis: [
-    { code: 'TDI', name: 'Trade Discount Invoice', desc: 'Invoice gratis promotion' },
-    { code: 'TDD', name: 'Trade Discount Delivery', desc: 'Delivery reward gratis allowance' },
-    { code: 'RSD', name: 'Retail Special Discount', desc: 'Special retail incentive' },
+    {
+      code: 'TDI',
+      name: 'Trade Discount Invoice',
+      desc: 'Invoice gratis promotion',
+    },
+    {
+      code: 'TDD',
+      name: 'Trade Discount Delivery',
+      desc: 'Delivery reward gratis allowance',
+    },
+    {
+      code: 'RSD',
+      name: 'Retail Special Discount',
+      desc: 'Special retail incentive',
+    },
   ],
 };
 
@@ -560,6 +610,10 @@ const GRATIS_PROMOTIONS: GratisPromotion[] = [
 ];
 
 export function CartScreen({
+  showScheme = true,
+  showCustomerName = true,
+  showTransactionBadges = true,
+  allowManualPromotions = true,
   cartLines,
   customerId,
   customerName = 'Bun Sophear',
@@ -584,13 +638,15 @@ export function CartScreen({
   onUpdateAppliedGratisQuantities,
   schemes,
 }: CartScreenProps) {
+  const { t } = useCustomerLanguage();
   const [toast, setToast] = useState('');
   const [isManualPromoMode, setIsManualPromoMode] = useState(false);
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
   const [comboGroups, setComboGroups] = useState<ComboGroup[]>(
     initialComboGroups ?? [],
   );
-  const [isSelectProductModalOpen, setIsSelectProductModalOpen] = useState(false);
+  const [isSelectProductModalOpen, setIsSelectProductModalOpen] =
+    useState(false);
   const [isPromoDetailsModalOpen, setIsPromoDetailsModalOpen] = useState(false);
   const [isInvoicePreviewOpen, setIsInvoicePreviewOpen] = useState(false);
   const [isSelectSchemeModalOpen, setIsSelectSchemeModalOpen] = useState(false);
@@ -602,16 +658,23 @@ export function CartScreen({
   const [appliedGratisIds, setAppliedGratisIds] = useState<string[]>(
     initialAppliedGratisIds ?? [],
   );
-  const [gratisQuantities, setGratisQuantities] = useState<Record<string, number>>(() => {
-    const base = Object.fromEntries(GRATIS_PROMOTIONS.map((promotion) => [promotion.id, promotion.quantity]));
+  const [gratisQuantities, setGratisQuantities] = useState<
+    Record<string, number>
+  >(() => {
+    const base = Object.fromEntries(
+      GRATIS_PROMOTIONS.map((promotion) => [promotion.id, promotion.quantity]),
+    );
     return { ...base, ...(initialAppliedGratisQuantities ?? {}) };
   });
-  const [appliedGratisQuantities, setAppliedGratisQuantities] = useState<Record<string, number>>(
-    initialAppliedGratisQuantities ?? {},
-  );
-  const [selectedPromoProduct, setSelectedPromoProduct] = useState<ProductItem | null>(null);
+  const [appliedGratisQuantities, setAppliedGratisQuantities] = useState<
+    Record<string, number>
+  >(initialAppliedGratisQuantities ?? {});
+  const [selectedPromoProduct, setSelectedPromoProduct] =
+    useState<ProductItem | null>(null);
   const [searchPromoQuery, setSearchPromoQuery] = useState('');
-  const [promoCategory, setPromoCategory] = useState<'All' | 'Vital' | 'Mee Chiet' | 'OM'>('All');
+  const [promoCategory, setPromoCategory] = useState<
+    'All' | 'Vital' | 'Mee Chiet' | 'OM'
+  >('All');
   const {
     promoSettings,
     visibleCategories,
@@ -625,12 +688,17 @@ export function CartScreen({
 
   // Keep promoDetailTab aligned with available categories
   useEffect(() => {
-    if (!visibleCategories.includes(promoDetailTab) && visibleCategories.length > 0) {
+    if (
+      !visibleCategories.includes(promoDetailTab) &&
+      visibleCategories.length > 0
+    ) {
       setPromoDetailTab(visibleCategories[0]);
     }
   }, [visibleCategories, promoDetailTab]);
 
-  const [promoQuantities, setPromoQuantities] = useState<Record<PromoTypeCode, number>>({
+  const [promoQuantities, setPromoQuantities] = useState<
+    Record<PromoTypeCode, number>
+  >({
     FOC: 0,
     TDL: 0,
     ECT: 0,
@@ -646,7 +714,10 @@ export function CartScreen({
     initialLinePromotions ?? {},
   );
 
-  const availableSchemesList = useMemo(() => schemes ?? PROMOTION_SCHEMES, [schemes]);
+  const availableSchemesList = useMemo(
+    () => schemes ?? PROMOTION_SCHEMES,
+    [schemes],
+  );
   const activeSchemes = useMemo(
     () => availableSchemesList.filter((s) => s.id !== 'no-scheme'),
     [availableSchemesList],
@@ -654,9 +725,13 @@ export function CartScreen({
   const canChangeScheme = activeSchemes.length > 1;
 
   const selectedScheme = useMemo(() => {
-    return availableSchemesList.find((scheme) => scheme.id === selectedSchemeId);
+    return availableSchemesList.find(
+      (scheme) => scheme.id === selectedSchemeId,
+    );
   }, [availableSchemesList, selectedSchemeId]);
-  const hasActiveScheme = Boolean(selectedScheme && selectedScheme.id !== 'no-scheme');
+  const hasActiveScheme = Boolean(
+    selectedScheme && selectedScheme.id !== 'no-scheme',
+  );
 
   function notify(msg: string) {
     setToast(msg);
@@ -670,10 +745,7 @@ export function CartScreen({
   const total = subtotal - discount;
 
   const displayedLinePromotions = useMemo(() => {
-    const merged: Record<
-      string,
-      LinePromotionItem[]
-    > = Object.fromEntries(
+    const merged: Record<string, LinePromotionItem[]> = Object.fromEntries(
       Object.entries(linePromotions).map(([lineId, promotions]) => [
         lineId,
         promotions.map((p) => ({ ...p, isManual: true })),
@@ -688,12 +760,12 @@ export function CartScreen({
         item.productName,
         item.quantity,
       ).map((promotion) => ({
-          productName: item.productName,
-          type: promotion.type as PromoTypeCode,
-          quantity: promotion.quantity,
-          unit: item.unit || 'Case',
-          isManual: false,
-        }));
+        productName: item.productName,
+        type: promotion.type as PromoTypeCode,
+        quantity: promotion.quantity,
+        unit: item.unit || 'Case',
+        isManual: false,
+      }));
 
       if (automaticPromotions.length > 0) {
         merged[item.id] = [...automaticPromotions, ...(merged[item.id] || [])];
@@ -715,7 +787,8 @@ export function CartScreen({
 
   const filteredPromoProducts = useMemo(() => {
     return promoProductCatalog.filter((product) => {
-      const matchCategory = promoCategory === 'All' || product.category === promoCategory;
+      const matchCategory =
+        promoCategory === 'All' || product.category === promoCategory;
       const q = searchPromoQuery.trim().toLowerCase();
       const matchQuery =
         !q ||
@@ -968,14 +1041,21 @@ export function CartScreen({
       productGroups: typeof groupedCartProducts;
       allLineIds: string[];
       totalAmount: number;
-      promotions: { productName: string; type: PromoTypeCode; quantity: number; unit: string }[];
+      promotions: {
+        productName: string;
+        type: PromoTypeCode;
+        quantity: number;
+        unit: string;
+      }[];
     }[] = [];
 
     const processedLineIds = new Set<string>();
 
     // 1. Process active combo groups
     comboGroups.forEach((combo) => {
-      const matchingLines = cartLines.filter((l) => combo.lineIds.includes(l.id));
+      const matchingLines = cartLines.filter((l) =>
+        combo.lineIds.includes(l.id),
+      );
       if (matchingLines.length > 0) {
         matchingLines.forEach((l) => processedLineIds.add(l.id));
         const comboLineIds = matchingLines.map((l) => l.id);
@@ -1005,8 +1085,13 @@ export function CartScreen({
           }
         });
 
-        const comboAmount = productGroups.reduce((sum, g) => sum + g.totalAmount, 0);
-        const comboPromos = comboLineIds.flatMap((id) => displayedLinePromotions[id] || []);
+        const comboAmount = productGroups.reduce(
+          (sum, g) => sum + g.totalAmount,
+          0,
+        );
+        const comboPromos = comboLineIds.flatMap(
+          (id) => displayedLinePromotions[id] || [],
+        );
 
         result.push({
           id: combo.id,
@@ -1022,10 +1107,16 @@ export function CartScreen({
     // 2. Process remaining single product groups (lines not in any combo)
     const remainingSeen = new Set<number>();
     cartLines.forEach((item) => {
-      if (!processedLineIds.has(item.id) && !remainingSeen.has(item.productId)) {
+      if (
+        !processedLineIds.has(item.id) &&
+        !remainingSeen.has(item.productId)
+      ) {
         remainingSeen.add(item.productId);
         const pLines = cartLines
-          .filter((l) => l.productId === item.productId && !processedLineIds.has(l.id))
+          .filter(
+            (l) =>
+              l.productId === item.productId && !processedLineIds.has(l.id),
+          )
           .sort((a, b) => {
             if (a.unit === 'Case' && b.unit !== 'Case') return -1;
             if (a.unit !== 'Case' && b.unit === 'Case') return 1;
@@ -1033,7 +1124,9 @@ export function CartScreen({
           });
         if (pLines.length > 0) {
           const groupLineIds = pLines.map((l) => l.id);
-          const promos = groupLineIds.flatMap((id) => displayedLinePromotions[id] || []);
+          const promos = groupLineIds.flatMap(
+            (id) => displayedLinePromotions[id] || [],
+          );
           const groupAmount = pLines.reduce((sum, l) => sum + l.totalPrice, 0);
 
           result.push({
@@ -1062,7 +1155,7 @@ export function CartScreen({
   }, [cartLines, comboGroups, displayedLinePromotions]);
 
   return (
-    <div className="cart-view-screen" aria-label="Shopping Cart">
+    <div className="cart-view-screen" aria-label={t('Shopping Cart')}>
       {/* Top Device Status Bar with Global Settings button */}
       <DeviceStatusBar time="8:21" />
 
@@ -1076,20 +1169,32 @@ export function CartScreen({
               setIsManualPromoMode(false);
               setSelectedLineIds([]);
             }}
-            aria-label="Back to Cart"
+            aria-label={t('Back to Cart')}
           >
-            <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
-            <span className="nav-customer-name">Cart</span>
+            <img
+              src="/assets/arrow-left.svg"
+              alt="Back"
+              className="nav-back-arrow"
+            />
+            <span className="nav-customer-name">{t('Cart')}</span>
           </button>
         ) : (
           <button
             type="button"
             className="nav-back-button-with-name"
             onClick={onBack}
-            aria-label={customerName ? `Back to ${customerName}` : 'Go back'}
+            aria-label={
+              showCustomerName && customerName
+                ? `Back to ${customerName}`
+                : t('Go back')
+            }
           >
-            <img src="/assets/arrow-left.svg" alt="Back" className="nav-back-arrow" />
-            {customerName && (
+            <img
+              src="/assets/arrow-left.svg"
+              alt="Back"
+              className="nav-back-arrow"
+            />
+            {showCustomerName && customerName && (
               <span className="nav-customer-name">{customerName}</span>
             )}
           </button>
@@ -1097,11 +1202,11 @@ export function CartScreen({
 
         <div className="cart-title-group">
           <h1 className="cart-header-title">
-            {isManualPromoMode ? 'Manual Promotion' : 'Carts'}
+            {isManualPromoMode ? t('Manual Promotion') : t('Carts')}
           </h1>
         </div>
 
-        {!isManualPromoMode ? (
+        {!isManualPromoMode && allowManualPromotions ? (
           <button
             type="button"
             className="manual-promotion-btn"
@@ -1119,40 +1224,45 @@ export function CartScreen({
 
       <div className="cart-view-content">
         {/* Promotion and Gratis Card (Hidden in Manual Promotion mode) */}
-        {!isManualPromoMode && (
-          <section className="promotion-gratis-card" aria-label="Promotions and Gratis">
-            <div className="promotion-gratis-row">
-              <div className="promotions-info">
-                <div className="promotions-title-row">
-                  <span className="promotions-label">Scheme</span>
-                  <span className="promotions-count">
-                    ({hasActiveScheme ? 1 : 0})
-                  </span>
+        {!isManualPromoMode && (showScheme || isGratisEligible) && (
+          <section
+            className="promotion-gratis-card"
+            aria-label="Promotions and Gratis"
+          >
+            {showScheme && (
+              <div className="promotion-gratis-row">
+                <div className="promotions-info">
+                  <div className="promotions-title-row">
+                    <span className="promotions-label">Scheme</span>
+                    <span className="promotions-count">
+                      ({hasActiveScheme ? 1 : 0})
+                    </span>
+                  </div>
+                  {hasActiveScheme && selectedScheme && (
+                    <span className="selected-scheme-badge">
+                      {selectedScheme.name}
+                    </span>
+                  )}
                 </div>
-                {hasActiveScheme && selectedScheme && (
-                  <span className="selected-scheme-badge">
-                    {selectedScheme.name}
-                  </span>
-                )}
-              </div>
 
-              <button
-                type="button"
-                className="select-promotion-btn"
-                disabled={!canChangeScheme}
-                onClick={() => {
-                  if (!canChangeScheme) return;
-                  if (onSelectPromotion) onSelectPromotion();
-                  setIsSelectSchemeModalOpen(true);
-                }}
-              >
-                Select Scheme
-              </button>
-            </div>
+                <button
+                  type="button"
+                  className="select-promotion-btn"
+                  disabled={!canChangeScheme}
+                  onClick={() => {
+                    if (!canChangeScheme) return;
+                    if (onSelectPromotion) onSelectPromotion();
+                    setIsSelectSchemeModalOpen(true);
+                  }}
+                >
+                  Select Scheme
+                </button>
+              </div>
+            )}
 
             {isGratisEligible && (
               <>
-                <div className="promotion-gratis-divider" />
+                {showScheme && <div className="promotion-gratis-divider" />}
 
                 <div className="promotion-gratis-row is-gratis-row">
                   <div className="promotion-gratis-heading-row">
@@ -1176,7 +1286,9 @@ export function CartScreen({
                     <div className="applied-gratis-list">
                       {(() => {
                         const appliedList = appliedGratisIds
-                          .map((id) => GRATIS_PROMOTIONS.find((item) => item.id === id))
+                          .map((id) =>
+                            GRATIS_PROMOTIONS.find((item) => item.id === id),
+                          )
                           .filter((p): p is GratisPromotion => Boolean(p));
 
                         const groupedByRemark: GratisPromotion[] = [];
@@ -1186,26 +1298,44 @@ export function CartScreen({
                           if (!groups.has(rk)) groups.set(rk, []);
                           groups.get(rk)!.push(p);
                         });
-                        groups.forEach((items) => groupedByRemark.push(...items));
+                        groups.forEach((items) =>
+                          groupedByRemark.push(...items),
+                        );
 
                         return groupedByRemark.map((promotion, gIdx) => {
-                          const prevPromotion = gIdx > 0 ? groupedByRemark[gIdx - 1] : null;
+                          const prevPromotion =
+                            gIdx > 0 ? groupedByRemark[gIdx - 1] : null;
                           const showRemark = Boolean(
                             promotion.remark &&
-                              (!prevPromotion || prevPromotion.remark !== promotion.remark),
+                            (!prevPromotion ||
+                              prevPromotion.remark !== promotion.remark),
                           );
                           return (
-                            <div className="applied-gratis-row" key={promotion.id}>
+                            <div
+                              className="applied-gratis-row"
+                              key={promotion.id}
+                            >
                               <div className="applied-gratis-product-info">
                                 {showRemark && (
-                                  <span className="applied-gratis-remark">{promotion.remark}</span>
+                                  <span className="applied-gratis-remark">
+                                    {promotion.remark}
+                                  </span>
                                 )}
-                                <span className="applied-gratis-product">{promotion.productName}</span>
+                                <span className="applied-gratis-product">
+                                  {promotion.productName}
+                                </span>
                               </div>
                               <div className="applied-gratis-details">
-                                <TransactionTypeTag code={promotion.type} />
+                                {showTransactionBadges && (
+                                  <TransactionTypeTag code={promotion.type} />
+                                )}
                                 <span className="applied-gratis-quantity">
-                                  +{formatQuantity(appliedGratisQuantities[promotion.id] ?? promotion.quantity)} {promotion.unit}
+                                  +
+                                  {formatQuantity(
+                                    appliedGratisQuantities[promotion.id] ??
+                                      promotion.quantity,
+                                  )}{' '}
+                                  {promotion.unit}
                                 </span>
                               </div>
                             </div>
@@ -1246,15 +1376,35 @@ export function CartScreen({
                         </div>
 
                         <div className="cart-item-details">
-                          <h2 className="cart-item-name">{group.productName}</h2>
-                          <span className="cart-item-sku">{group.productCode}</span>
+                          <h2 className="cart-item-name">
+                            {group.productName}
+                          </h2>
+                          <span className="cart-item-sku">
+                            {group.productCode}
+                          </span>
+                          {!allowManualPromotions && onEditProduct && (
+                            <button
+                              type="button"
+                              className="customer-cart-edit"
+                              aria-label={t('Edit quantity for {name}', {
+                                name: group.productName,
+                              })}
+                              title={t('Edit quantity')}
+                              onClick={() => onEditProduct(group.productId)}
+                            >
+                              <Pencil size={16} aria-hidden="true" />
+                            </button>
+                          )}
                         </div>
                       </div>
 
                       {/* UoM Rows with individual selection and linked promotions */}
                       {group.lines.map((line) => {
-                        const isLineSelected = selectedLineIds.includes(line.id);
-                        const linePromos = displayedLinePromotions[line.id] || [];
+                        const isLineSelected = selectedLineIds.includes(
+                          line.id,
+                        );
+                        const linePromos =
+                          displayedLinePromotions[line.id] || [];
 
                         return (
                           <div key={line.id} className="cart-uom-item-block">
@@ -1269,7 +1419,10 @@ export function CartScreen({
                                       prev.filter((id) => id !== line.id),
                                     );
                                   } else {
-                                    setSelectedLineIds((prev) => [...prev, line.id]);
+                                    setSelectedLineIds((prev) => [
+                                      ...prev,
+                                      line.id,
+                                    ]);
                                   }
                                 }
                               }}
@@ -1280,10 +1433,19 @@ export function CartScreen({
                                     className={`manual-promo-checkbox ${
                                       isLineSelected ? 'is-selected' : ''
                                     }`}
-                                    aria-label={isLineSelected ? 'Selected' : 'Not selected'}
+                                    aria-label={
+                                      isLineSelected
+                                        ? t('Selected')
+                                        : t('Not selected')
+                                    }
                                   >
                                     {isLineSelected && (
-                                      <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                                      <svg
+                                        width="13"
+                                        height="13"
+                                        viewBox="0 0 14 14"
+                                        fill="none"
+                                      >
                                         <path
                                           d="M2.5 7.5L5.5 10.5L11.5 3.5"
                                           stroke="#ffffff"
@@ -1297,9 +1459,13 @@ export function CartScreen({
                                 )}
 
                                 <span className="meta-rate-calc">
-                                  ${formatMoney(line.unitPrice)} x {formatQuantity(line.quantity)} {line.unit || 'Case'}
+                                  ${formatMoney(line.unitPrice)} x{' '}
+                                  {formatQuantity(line.quantity)}{' '}
+                                  {t(line.unit || 'Case')}
                                 </span>
-                                <TransactionTypeTag code={line.tier} />
+                                {showTransactionBadges && (
+                                  <TransactionTypeTag code={line.tier} />
+                                )}
                               </div>
 
                               <span className="meta-right-price">
@@ -1311,11 +1477,15 @@ export function CartScreen({
                             {linePromos.length > 0 && (
                               <div
                                 className="uom-attached-promotions"
-                                aria-label={`Promotions for ${line.quantity} ${line.unit || 'Case'}`}
+                                aria-label={`Promotions for ${line.quantity} ${t(line.unit || 'Case')}`}
                               >
                                 {linePromos.map((promo, pIdx) => {
-                                  const isManual = (linePromotions[line.id] || []).some(
-                                    (mp) => mp.productName === promo.productName && mp.type === promo.type,
+                                  const isManual = (
+                                    linePromotions[line.id] || []
+                                  ).some(
+                                    (mp) =>
+                                      mp.productName === promo.productName &&
+                                      mp.type === promo.type,
                                   );
 
                                   return (
@@ -1340,16 +1510,24 @@ export function CartScreen({
                                             strokeLinejoin="round"
                                           />
                                         </svg>
-                                        <span className="uom-promo-name" title={promo.productName}>
+                                        <span
+                                          className="uom-promo-name"
+                                          title={promo.productName}
+                                        >
                                           {promo.productName}
                                         </span>
                                       </div>
 
                                       <div className="uom-promo-right">
                                         <span className="uom-promo-qty">
-                                          +{formatQuantity(promo.quantity)} {promo.unit}
+                                          +{formatQuantity(promo.quantity)}{' '}
+                                          {promo.unit}
                                         </span>
-                                        <TransactionTypeTag code={promo.type} />
+                                        {showTransactionBadges && (
+                                          <TransactionTypeTag
+                                            code={promo.type}
+                                          />
+                                        )}
                                         {isManual && (
                                           <button
                                             type="button"
@@ -1375,8 +1553,18 @@ export function CartScreen({
                                               strokeLinecap="round"
                                               strokeLinejoin="round"
                                             >
-                                              <line x1="18" y1="6" x2="6" y2="18" />
-                                              <line x1="6" y1="6" x2="18" y2="18" />
+                                              <line
+                                                x1="18"
+                                                y1="6"
+                                                x2="6"
+                                                y2="18"
+                                              />
+                                              <line
+                                                x1="6"
+                                                y1="6"
+                                                x2="18"
+                                                y2="18"
+                                              />
                                             </svg>
                                           </button>
                                         )}
@@ -1395,7 +1583,7 @@ export function CartScreen({
 
                 {/* Amount Row (always displayed on every item card) */}
                 <div className="cart-item-amount-row">
-                  <span className="amount-label">Amount</span>
+                  <span className="amount-label">{t('Amount')}</span>
                   <span className="amount-val">
                     ${formatMoney(card.totalAmount)}
                   </span>
@@ -1410,7 +1598,7 @@ export function CartScreen({
       <div className="cart-summary-footer">
         {!isManualPromoMode && (
           <div className="summary-calc-row total-row-bold">
-            <span className="summary-total-label">Total</span>
+            <span className="summary-total-label">{t('Total')}</span>
             <span className="summary-total-amount">${formatMoney(total)}</span>
           </div>
         )}
@@ -1425,7 +1613,7 @@ export function CartScreen({
                 setSelectedLineIds([]);
               }}
             >
-              Cancel
+              {t('Cancel')}{' '}
             </button>
 
             <button
@@ -1440,7 +1628,7 @@ export function CartScreen({
               }}
               disabled={selectedLineIds.length === 0}
             >
-              Select Item
+              {t('Select Item')}{' '}
             </button>
           </div>
         ) : (
@@ -1467,7 +1655,7 @@ export function CartScreen({
                 <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
                 <circle cx="12" cy="12" r="3" />
               </svg>
-              Preview
+              {t('Preview')}{' '}
             </button>
 
             <button
@@ -1475,7 +1663,7 @@ export function CartScreen({
               className="review-order-btn"
               onClick={onReviewOrder}
             >
-              Review Order
+              {t('Review Order')}{' '}
             </button>
           </div>
         )}
@@ -1519,7 +1707,7 @@ export function CartScreen({
                 type="button"
                 className="modal-close-btn"
                 onClick={() => setIsSelectProductModalOpen(false)}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <svg
                   width="20"
@@ -1566,9 +1754,16 @@ export function CartScreen({
                   type="button"
                   className="search-clear-btn"
                   onClick={() => setSearchPromoQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t('Clear search')}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6b7280" strokeWidth="2">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#6b7280"
+                    strokeWidth="2"
+                  >
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
@@ -1632,21 +1827,30 @@ export function CartScreen({
                     </div>
 
                     {isActiveProduct && (
-                      <div className="modal-product-promo-badges" aria-label="Active promotions">
+                      <div
+                        className="modal-product-promo-badges"
+                        aria-label="Active promotions"
+                      >
                         {(() => {
                           const rows = [];
                           for (let i = 0; i < activePromotions.length; i += 3) {
                             rows.push(activePromotions.slice(i, i + 3));
                           }
                           return rows.map((row, rIdx) => (
-                            <div key={rIdx} className="modal-product-promo-badges-row">
-                              {row.map((promotion) => (
-                                <TransactionTypeTag
-                                  code={`${promotion.type} x ${formatQuantity(promotion.quantity)}`}
-                                  className="modal-product-promo-badge"
-                                  key={`${promotion.type}-${promotion.quantity}`}
-                                />
-                              ))}
+                            <div
+                              key={rIdx}
+                              className="modal-product-promo-badges-row"
+                            >
+                              {row.map(
+                                (promotion) =>
+                                  showTransactionBadges && (
+                                    <TransactionTypeTag
+                                      code={`${promotion.type} x ${formatQuantity(promotion.quantity)}`}
+                                      className="modal-product-promo-badge"
+                                      key={`${promotion.type}-${promotion.quantity}`}
+                                    />
+                                  ),
+                              )}
                             </div>
                           ));
                         })()}
@@ -1709,7 +1913,7 @@ export function CartScreen({
                     setIsPromoDetailsModalOpen(false);
                     setIsManualPromoMode(false);
                   }}
-                  aria-label="Close"
+                  aria-label={t('Close')}
                 >
                   <svg
                     width="20"
@@ -1732,7 +1936,11 @@ export function CartScreen({
 
             {/* Promotion Details Category Tabs (Only when > 1 category is active) */}
             {visibleCategories.length > 1 && (
-              <div className="promo-details-tabs-bar" role="tablist" aria-label="Promotion categories">
+              <div
+                className="promo-details-tabs-bar"
+                role="tablist"
+                aria-label="Promotion categories"
+              >
                 {visibleCategories.map((tab) => (
                   <button
                     key={tab}
@@ -1794,12 +2002,16 @@ export function CartScreen({
                         isActive ? 'is-active' : ''
                       }`}
                     >
-                      <TransactionTypeTag
-                        code={type}
-                        active={isActive}
-                        onClick={() => handleSetPromoQty(type, qty === 0 ? 1 : 0)}
-                        ariaLabel={`Toggle ${type}`}
-                      />
+                      {showTransactionBadges && (
+                        <TransactionTypeTag
+                          code={type}
+                          active={isActive}
+                          onClick={() =>
+                            handleSetPromoQty(type, qty === 0 ? 1 : 0)
+                          }
+                          ariaLabel={`Toggle ${type}`}
+                        />
+                      )}
 
                       <div className="promo-qty-input-wrap">
                         <input
@@ -1810,8 +2022,12 @@ export function CartScreen({
                           value={qty === 0 ? '' : qty}
                           placeholder="0"
                           onChange={(e) => {
-                            const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                            const val = cleaned === '' ? 0 : parseInt(cleaned, 10);
+                            const cleaned = e.target.value.replace(
+                              /[^0-9]/g,
+                              '',
+                            );
+                            const val =
+                              cleaned === '' ? 0 : parseInt(cleaned, 10);
                             handleSetPromoQty(type, isNaN(val) ? 0 : val);
                           }}
                           onFocus={(e) => e.target.select()}
@@ -1854,7 +2070,9 @@ export function CartScreen({
             <div className="sheet-drag-handle" />
 
             <div className="select-promo-modal-header">
-              <h2 className="modal-title-text select-scheme-title">Select Scheme</h2>
+              <h2 className="modal-title-text select-scheme-title">
+                Select Scheme
+              </h2>
               <div className="gratis-modal-header-actions">
                 {selectedSchemeId && (
                   <button
@@ -1868,14 +2086,14 @@ export function CartScreen({
                       notify('Scheme cleared');
                     }}
                   >
-                    Clear
+                    {t('Clear')}{' '}
                   </button>
                 )}
                 <button
                   type="button"
                   className="modal-close-btn"
                   onClick={() => setIsSelectSchemeModalOpen(false)}
-                  aria-label="Close"
+                  aria-label={t('Close')}
                 >
                   <svg
                     width="20"
@@ -1924,7 +2142,7 @@ export function CartScreen({
                   type="button"
                   className="search-clear-btn"
                   onClick={() => setSearchSchemeQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t('Clear search')}
                 >
                   <svg
                     width="14"
@@ -1986,7 +2204,9 @@ export function CartScreen({
           >
             <div className="sheet-drag-handle" />
             <div className="select-promo-modal-header">
-              <h2 className="modal-title-text select-scheme-title">Select Gratis</h2>
+              <h2 className="modal-title-text select-scheme-title">
+                Select Gratis
+              </h2>
               <div className="gratis-modal-header-actions">
                 {appliedGratisIds.length > 0 ? (
                   <button
@@ -1995,19 +2215,23 @@ export function CartScreen({
                     onClick={() => {
                       setAppliedGratisIds([]);
                       setAppliedGratisQuantities({});
-                      if (onUpdateAppliedGratisIds) onUpdateAppliedGratisIds([]);
-                      if (onUpdateAppliedGratisQuantities) onUpdateAppliedGratisQuantities({});
+                      if (onUpdateAppliedGratisIds)
+                        onUpdateAppliedGratisIds([]);
+                      if (onUpdateAppliedGratisQuantities)
+                        onUpdateAppliedGratisQuantities({});
                       notify('Gratis promotions cleared');
                     }}
                   >
-                    {appliedGratisIds.length > 1 ? 'Clear All' : 'Clear'}
+                    {appliedGratisIds.length > 1 ? 'Clear All' : t('Clear')}
                   </button>
                 ) : (
                   <button
                     type="button"
                     className="gratis-apply-all-btn"
                     onClick={() => {
-                      const nextIds = GRATIS_PROMOTIONS.map((promotion) => promotion.id);
+                      const nextIds = GRATIS_PROMOTIONS.map(
+                        (promotion) => promotion.id,
+                      );
                       const nextQuantities = Object.fromEntries(
                         GRATIS_PROMOTIONS.map((promotion) => [
                           promotion.id,
@@ -2016,8 +2240,10 @@ export function CartScreen({
                       );
                       setAppliedGratisIds(nextIds);
                       setAppliedGratisQuantities(nextQuantities);
-                      if (onUpdateAppliedGratisIds) onUpdateAppliedGratisIds(nextIds);
-                      if (onUpdateAppliedGratisQuantities) onUpdateAppliedGratisQuantities(nextQuantities);
+                      if (onUpdateAppliedGratisIds)
+                        onUpdateAppliedGratisIds(nextIds);
+                      if (onUpdateAppliedGratisQuantities)
+                        onUpdateAppliedGratisQuantities(nextQuantities);
                       notify('All Gratis promotions applied');
                     }}
                   >
@@ -2028,9 +2254,16 @@ export function CartScreen({
                   type="button"
                   className="modal-close-btn"
                   onClick={() => setIsGratisExpanded(false)}
-                  aria-label="Close"
+                  aria-label={t('Close')}
                 >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#52525b" strokeWidth="2">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#52525b"
+                    strokeWidth="2"
+                  >
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
                   </svg>
@@ -2060,7 +2293,9 @@ export function CartScreen({
                   <span className="gratis-customer-label">Customer</span>
                   <span className="gratis-customer-name">{customerName}</span>
                 </div>
-                {customerId && <div className="gratis-customer-code-badge">{customerId}</div>}
+                {customerId && (
+                  <div className="gratis-customer-code-badge">{customerId}</div>
+                )}
               </div>
             )}
 
@@ -2073,9 +2308,14 @@ export function CartScreen({
                     key={promotion.id}
                   >
                     <div className="gratis-promotion-info">
-                      <p className="gratis-remark-line">{promotion.remark || 'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026'}</p>
+                      <p className="gratis-remark-line">
+                        {promotion.remark ||
+                          'ផលតិផលលើកទឹកចិត្តការលក់ប្រចាំខែ 1,0,3 ឆ្នាំ 2026'}
+                      </p>
                       <div className="gratis-item-row">
-                        <span className="gratis-item-title">{promotion.productName}</span>
+                        <span className="gratis-item-title">
+                          {promotion.productName}
+                        </span>
                         <div className="gratis-qty-input-wrap">
                           <span className="gratis-qty-prefix">+</span>
                           <input
@@ -2083,10 +2323,17 @@ export function CartScreen({
                             inputMode="numeric"
                             pattern="[0-9]*"
                             className="gratis-qty-input"
-                            value={appliedGratisQuantities[promotion.id] ?? promotion.quantity}
+                            value={
+                              appliedGratisQuantities[promotion.id] ??
+                              promotion.quantity
+                            }
                             onChange={(e) => {
-                              const cleaned = e.target.value.replace(/[^0-9]/g, '');
-                              const parsed = cleaned === '' ? 0 : parseInt(cleaned, 10);
+                              const cleaned = e.target.value.replace(
+                                /[^0-9]/g,
+                                '',
+                              );
+                              const parsed =
+                                cleaned === '' ? 0 : parseInt(cleaned, 10);
                               const newQty = isNaN(parsed) ? 0 : parsed;
                               const nextQuantities = {
                                 ...appliedGratisQuantities,
@@ -2100,9 +2347,13 @@ export function CartScreen({
                             onFocus={(e) => e.target.select()}
                             aria-label={`Quantity for ${promotion.productName}`}
                           />
-                          <span className="gratis-unit-label">{promotion.unit}</span>
+                          <span className="gratis-unit-label">
+                            {promotion.unit}
+                          </span>
                         </div>
-                        <TransactionTypeBadge code={promotion.type} />
+                        {showTransactionBadges && (
+                          <TransactionTypeBadge code={promotion.type} />
+                        )}
                       </div>
                     </div>
                     <div className="gratis-card-actions">
@@ -2111,17 +2362,23 @@ export function CartScreen({
                           type="button"
                           className="gratis-card-clear-btn"
                           onClick={() => {
-                            const nextIds = appliedGratisIds.filter((id) => id !== promotion.id);
-                            const nextQuantities = { ...appliedGratisQuantities };
+                            const nextIds = appliedGratisIds.filter(
+                              (id) => id !== promotion.id,
+                            );
+                            const nextQuantities = {
+                              ...appliedGratisQuantities,
+                            };
                             delete nextQuantities[promotion.id];
                             setAppliedGratisIds(nextIds);
                             setAppliedGratisQuantities(nextQuantities);
-                            if (onUpdateAppliedGratisIds) onUpdateAppliedGratisIds(nextIds);
-                            if (onUpdateAppliedGratisQuantities) onUpdateAppliedGratisQuantities(nextQuantities);
+                            if (onUpdateAppliedGratisIds)
+                              onUpdateAppliedGratisIds(nextIds);
+                            if (onUpdateAppliedGratisQuantities)
+                              onUpdateAppliedGratisQuantities(nextQuantities);
                             notify('Gratis promotion cleared');
                           }}
                         >
-                          Clear
+                          {t('Clear')}{' '}
                         </button>
                       )}
                       <button
@@ -2129,7 +2386,9 @@ export function CartScreen({
                         className={`scheme-apply-btn ${isApplied ? 'is-applied' : ''}`}
                         onClick={() => {
                           if (isApplied) return;
-                          const currentVal = appliedGratisQuantities[promotion.id] ?? promotion.quantity;
+                          const currentVal =
+                            appliedGratisQuantities[promotion.id] ??
+                            promotion.quantity;
                           const nextIds = [...appliedGratisIds, promotion.id];
                           const nextQuantities = {
                             ...appliedGratisQuantities,
@@ -2137,8 +2396,10 @@ export function CartScreen({
                           };
                           setAppliedGratisIds(nextIds);
                           setAppliedGratisQuantities(nextQuantities);
-                          if (onUpdateAppliedGratisIds) onUpdateAppliedGratisIds(nextIds);
-                          if (onUpdateAppliedGratisQuantities) onUpdateAppliedGratisQuantities(nextQuantities);
+                          if (onUpdateAppliedGratisIds)
+                            onUpdateAppliedGratisIds(nextIds);
+                          if (onUpdateAppliedGratisQuantities)
+                            onUpdateAppliedGratisQuantities(nextQuantities);
                           notify('Gratis promotion applied');
                         }}
                       >
@@ -2176,7 +2437,10 @@ export function CartScreen({
           discount={discount}
           total={total}
           outletName={customerName || 'Bun Sophear'}
-          customerPhone={customerPhone || (customerId === 'c-1' ? '012 345678' : '089 554433')}
+          customerPhone={
+            customerPhone ||
+            (customerId === 'c-1' ? '012 345678' : '089 554433')
+          }
           onClose={() => {
             if (onOrientationChange) onOrientationChange(false);
             setIsInvoicePreviewOpen(false);

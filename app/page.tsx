@@ -13,6 +13,8 @@ import { SettingsProvider, useSettings } from '@/context/SettingsContext';
 import { DeviceStatusBar } from '@/components/DeviceStatusBar';
 import { GlobalSettingsModal } from '@/components/GlobalSettingsModal';
 import { ReportsScreen } from '@/components/ReportsScreen';
+import { CustomerStorefront } from '@/components/CustomerStorefront';
+import { initialProducts } from '@/lib/products';
 import { NavTab } from '@/components/BottomNavigation';
 
 type Category = 'All' | 'Vital' | 'Mee Chiet' | 'OM';
@@ -39,95 +41,7 @@ type OrderView = 'History' | 'Sale Order';
 
 export type Product = ProductItem;
 
-const initialProducts: Product[] = [
-  {
-    id: 6,
-    category: 'Vital',
-    name: 'Vital 250 mL',
-    code: 'FG000012',
-    pack: 'x40 bottles',
-    count: 0,
-    price: 4.0,
-    unit: 'Case',
-    image: '/assets/vital-250.jpg',
-    imageFit: 'contain',
-  },
-  {
-    id: 7,
-    category: 'Vital',
-    name: 'Vital 350 mL',
-    code: 'FG000013',
-    pack: 'x24 bottles',
-    count: 0,
-    price: 3,
-    unit: 'Case',
-    image: '/assets/vital-350.jpg',
-    imageFit: 'contain',
-  },
-  {
-    id: 8,
-    category: 'Vital',
-    name: 'Vital 350 mL, OEM (AM)',
-    code: 'FG000001',
-    pack: 'x24 bottles',
-    count: 0,
-    price: 3,
-    unit: 'Case',
-    image: '/assets/vital-350.jpg',
-    imageFit: 'contain',
-  },
-  {
-    id: 9,
-    category: 'Vital',
-    name: 'Vital 500 mL',
-    code: 'FG000002',
-    pack: 'x24 bottles',
-    count: 0,
-    price: 3.3,
-    unit: 'Case',
-    image: '/assets/vital-500.jpg',
-    imageFit: 'contain',
-  },
-  {
-    id: 10,
-    category: 'Vital',
-    name: 'Vital 1.5 L',
-    code: 'FG000010',
-    pack: 'x12 bottles',
-    count: 0,
-    price: 4.0,
-    unit: 'Case',
-    image: '/assets/vital-1500.jpg',
-    imageFit: 'contain',
-  },
-  { id: 11, category: 'Mee Chiet', name: 'MC Pack - Minced Pork', code: 'OMM0008', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-minced-pork.jpg', imageFit: 'contain' },
-  { id: 12, category: 'Mee Chiet', name: 'MC Pack - Chicken Egg', code: 'OMM0015', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-chicken-egg.jpg', imageFit: 'contain' },
-  { id: 13, category: 'Mee Chiet', name: 'MC Pack - Beef Stew Original', code: 'OMM0011', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-beef-stew.jpg', imageFit: 'contain' },
-  { id: 14, category: 'Mee Chiet', name: 'MC Pack - Shrimp Sour Soup', code: 'OMM0004', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-shrimp-sour-soup.jpg', imageFit: 'contain' },
-  { id: 15, category: 'Mee Chiet', name: 'MC Pack - Machu Kroeung Beef', code: 'OMM0005', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-beef-stew.jpg', imageFit: 'contain' },
-  { id: 16, category: 'Mee Chiet', name: 'MC Pack - Spicy Seafood', code: 'OMM0019', pack: 'x24 packs', count: 0, price: 5, unit: 'Case', image: '/assets/mc-pack-spicy-seafood.jpg', imageFit: 'contain' },
-  { id: 17, category: 'Mee Chiet', name: 'MC Pack - Salted Egg', code: 'OMM0035', pack: 'x24 packs', count: 0, price: 5, unit: 'Case', image: '/assets/mc-pack-chicken-egg.jpg', imageFit: 'contain' },
-  { id: 18, category: 'Mee Chiet', name: 'MC Pack - Lobster Sour Creamy Soup', code: 'OMM0036', pack: 'x24 packs', count: 0, price: 4.0, unit: 'Case', image: '/assets/mc-pack-shrimp-sour-soup.jpg', imageFit: 'contain' },
-  { id: 19, category: 'Mee Chiet', name: 'MC Cup - Minced Pork', code: 'OMM0029', pack: 'x24 cups', count: 0, price: 9, unit: 'Case', image: '/assets/mc-cup-minced-pork.jpg', imageFit: 'contain' },
-  { id: 20, category: 'Mee Chiet', name: 'MC Cup - Beef Stew Original', code: 'OMM0030', pack: 'x24 cups', count: 0, price: 9, unit: 'Case', image: '/assets/mc-cup-beef-stew.jpg', imageFit: 'contain' },
-  { id: 37, category: 'Mee Chiet', name: 'MC Cup - Shrimp Sour Soup', code: 'OMM0028', pack: 'x24 cups', count: 0, price: 9, unit: 'Case', image: '/assets/mc-cup-shrimp-sour-soup.jpg', imageFit: 'contain' },
-  { id: 38, category: 'Mee Chiet', name: 'MC Cup - Spicy Seafood', code: 'OMM0031', pack: 'x24 cups', count: 0, price: 9, unit: 'Case', image: '/assets/mc-cup-spicy-seafood.jpg', imageFit: 'contain' },
-  { id: 39, category: 'Mee Chiet', name: 'MC Sa-Sei Egg Noodle 500g', code: 'OMM0040', pack: 'x20 packs', count: 0, price: 6, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/mc-sa-sei-egg-noodle-500g.jpg', imageFit: 'contain' },
-  { id: 23, category: 'OM', name: 'OM - Oyster Sauce 250g', code: 'FD02-OM010001', pack: 'x24 bottles', count: 0, price: 12.5, packPrice: 4.0, alternatePrice: 1.5, unit: 'Case', packUnit: 'Pack', alternateUnit: 'Pcs', image: '/assets/om-oyster-sauce-250g.jpg', imageFit: 'contain' },
-  { id: 24, category: 'OM', name: 'OM - Oyster Sauce 600g', code: 'FD02-OM010002', pack: 'x24 bottles', count: 0, price: 27.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-oyster-sauce-600g.jpg', imageFit: 'contain' },
-  { id: 25, category: 'OM', name: 'OM - Oyster Sauce 6Kg', code: 'FD02-OM010016', pack: '', count: 0, price: 7, unit: 'Case', image: '/assets/om-oyster-sauce-600g.jpg', imageFit: 'contain' },
-  { id: 26, category: 'OM', name: 'OM - Chili Sauce 250g', code: 'FD02-OM010003', pack: 'x24 bottles', count: 0, price: 12.5, unit: 'Case', image: '/assets/om-chili-sauce-250g.jpg', imageFit: 'contain' },
-  { id: 27, category: 'OM', name: 'OM - Chili Sauce 500g', code: 'FD02-OM010004', pack: 'x24 bottles', count: 0, price: 22.5, unit: 'Case', image: '/assets/om-chili-sauce-500g.jpg', imageFit: 'contain' },
-  { id: 28, category: 'OM', name: 'OM - Soy Sauce 200 mL', code: 'FD02-OM010005', pack: '', count: 0, price: 10, unit: 'Case', image: '/assets/om-oyster-sauce-250g.jpg', imageFit: 'contain' },
-  { id: 29, category: 'OM', name: 'OM - Soy Sauce 500 mL', code: 'FD02-OM010006', pack: '', count: 0, price: 18, unit: 'Case', image: '/assets/om-oyster-sauce-600g.jpg', imageFit: 'contain' },
-  { id: 30, category: 'OM', name: 'OM - Fish Sauce 200 mL', code: 'FD02-OM010007', pack: '', count: 0, price: 15, unit: 'Case', image: '/assets/om-chili-sauce-250g.jpg', imageFit: 'contain' },
-  { id: 31, category: 'OM', name: 'OM - Pork Powder 165g', code: 'FD02-OM010008', pack: 'x72 packs', count: 0, price: 14.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-pork-powder-165g.jpg', imageFit: 'contain' },
-  { id: 32, category: 'OM', name: 'OM - Pork Powder 400g', code: 'FD02-OM010009', pack: 'x36 packs', count: 0, price: 18.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-pork-powder-400g.jpg', imageFit: 'contain' },
-  { id: 33, category: 'OM', name: 'OM - Chicken Powder 165g', code: 'FD02-OM010010', pack: 'x72 packs', count: 0, price: 14.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-chicken-powder-165g.jpg', imageFit: 'contain' },
-  { id: 34, category: 'OM', name: 'OM - Chicken Powder 400g', code: 'FD02-OM010011', pack: 'x36 packs', count: 0, price: 18.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-chicken-powder-400g.jpg', imageFit: 'contain' },
-  { id: 35, category: 'OM', name: 'OM - Vegetable Powder 165g', code: 'FD02-OM010012', pack: 'x72 packs', count: 0, price: 14.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-vegetable-powder-165g.jpg', imageFit: 'contain' },
-  { id: 36, category: 'OM', name: 'OM - Vegetable Powder 400g', code: 'FD02-OM010013', pack: 'x36 packs', count: 0, price: 18.5, unit: 'Case', alternateUnit: 'Pcs', image: '/assets/om-vegetable-powder-400g.jpg', imageFit: 'contain' },
-];
+
 
 const initialCartLines: CartLineItem[] = [];
 
@@ -241,6 +155,19 @@ function ProductCard({
 }
 
 function HomeContent() {
+  const [appVersion, setAppVersion] = useState<'se' | 'customer'>('se');
+  const [versionRestored, setVersionRestored] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try { if (sessionStorage.getItem('sfa-app-version') === 'customer') setAppVersion('customer'); } catch { /* Storage can be unavailable in private previews. */ }
+      setVersionRestored(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!versionRestored) return;
+    try { sessionStorage.setItem('sfa-app-version', appVersion); } catch { /* Continue without persistence. */ }
+  }, [appVersion, versionRestored]);
   const {
     isLandscape,
     setIsLandscape,
@@ -249,7 +176,7 @@ function HomeContent() {
     openGlobalSettings,
   } = useSettings();
   const [activeNavTab, setActiveNavTab] = useState<NavTab>('Customer');
-  const [selectedCustomer, setSelectedCustomer] = useState<Customer>(initialCustomers[4]); // Bun Sophear
+  const [selectedCustomer, setSelectedCustomer] = useState<Customer>(initialCustomers[0]); // First imported demo customer
   const [primaryTab, setPrimaryTab] = useState<PrimaryTab>('Sales');
   const [orderView, setOrderView] = useState<OrderView>('Sale Order');
   const [category, setCategory] = useState<Category>('All');
@@ -728,6 +655,10 @@ function HomeContent() {
     <main className={`prototype-stage ${isLandscape ? 'is-landscape-stage' : ''}`}>
       {/* Web Device Switcher Toolbar */}
       <div className="prototype-device-toolbar" aria-label="Device Switcher">
+        <fieldset className="version-switch" aria-label="App version">
+          <button type="button" aria-pressed={appVersion === 'se'} onClick={() => setAppVersion('se')}>SE workspace</button>
+          <button type="button" aria-pressed={appVersion === 'customer'} onClick={() => setAppVersion('customer')}>Customer shop</button>
+        </fieldset>
         <div className="device-switcher-pill" role="tablist" aria-label="Device screen model">
           <button
             type="button"
@@ -825,12 +756,14 @@ function HomeContent() {
 
       <section
         className={`phone device-${deviceModel} ${isLandscape ? 'is-landscape' : ''}`}
-        aria-label="SFA sales order mobile prototype"
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
+        aria-label={appVersion === 'se' ? 'SE workspace prototype' : 'Customer shop prototype'}
+        onTouchStart={appVersion === 'se' ? handleTouchStart : undefined}
+        onTouchEnd={appVersion === 'se' ? handleTouchEnd : undefined}
+        onMouseDown={appVersion === 'se' ? handleMouseDown : undefined}
+        onMouseUp={appVersion === 'se' ? handleMouseUp : undefined}
       >
+        <div style={{ display: appVersion === 'customer' ? 'contents' : 'none' }}><CustomerStorefront active={appVersion === 'customer'} /></div>
+        <div style={{ display: appVersion === 'se' ? 'contents' : 'none' }}>
         {/* If Customer Tab is active, render CustomersScreen */}
         {activeNavTab === 'Customer' ? (
           <CustomersScreen
@@ -1290,11 +1223,11 @@ function HomeContent() {
           </div>
         )}
 
-        <GlobalSettingsModal />
-
         <footer className="home-indicator" aria-hidden="true">
           <span />
         </footer>
+        </div>
+        <GlobalSettingsModal />
       </section>
     </main>
   );

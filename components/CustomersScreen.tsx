@@ -1,6 +1,11 @@
 'use client';
 
 import './CustomerCard.css';
+import { getCurrentLocation } from '@/lib/current-location';
+import importedCustomers from '@/lib/demo/se-customers.json';
+import './CustomerDiscovery.css';
+import { CustomerDiscoveryMap } from './CustomerDiscoveryMap';
+import { Map, List, SlidersHorizontal, X } from 'lucide-react';
 
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { ProspectDetailScreen, type ProspectAttachment } from './ProspectDetailScreen';
@@ -15,6 +20,14 @@ import { TransactionTypeTag } from '@/components/ui/transaction-type-tag';
 export interface ShippingAddress {
   id: string;
   address: string;
+  label?: string;
+  account?: string;
+  province?: string;
+  area?: string;
+  commune?: string;
+  coordinates?: { lat: number; lng: number };
+  hotspot?: string;
+  direction?: string;
   isDefault?: boolean;
   distanceMeters?: number;
 }
@@ -79,25 +92,56 @@ export interface Customer {
   phone: string;
   type: 'Direct' | 'Indirect';
   isProspect?: boolean;
+  province?: string;
+  contactEnglish?: string;
+  contactKhmer?: string;
+  phone2?: string;
+  phone3?: string;
+  status?: string;
+  paymentTerm?: string;
+  creditLimit?: number | null;
+  vat?: number | null;
+  salespersonCode?: string;
+  salespersonName?: string;
+  section?: string;
+  subSection?: string;
+  sellingBrands?: string;
+  vtSupplier?: string;
+  mcSupplier?: string;
+  soStatusVT?: string;
+  soStatusMC?: string;
+  openingDate?: string | null;
+  closedDate?: string | null;
+  alternateIds?: Record<string, string>;
+  source?: string;
+  billingAddresses?: ShippingAddress[];
   ownerEnglish?: string;
   ownerKhmer?: string;
   channel?: string;
   subChannel?: string;
   outletType?: string;
   region?: string;
+  area?: string;
+  commune?: string;
+  coordinates?: { lat: number; lng: number };
   address?: string;
   distanceMeters?: number;
   shippingAddresses?: ShippingAddress[];
   selectedShippingAddress?: ShippingAddress;
   image?: string;
+  photoIsDemo?: boolean;
   schemes?: PromotionScheme[];
   isGratisEligible?: boolean;
   gratisItems?: GratisItem[];
 }
 
-export const initialCustomers: Customer[] = [
+const sampleCustomers: Customer[] = [
   {
     id: 'c-2',
+    region: 'Phnom Penh',
+    area: 'Tuol Kouk',
+    commune: 'Toul Kork',
+    coordinates: { lat: 11.586, lng: 104.905 },
     khmerName: 'អា ដា',
     name: 'Ah Da',
     image: '/assets/customer-shop-ah-da.jpg',
@@ -144,6 +188,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-1',
+    region: 'Phnom Penh',
+    area: 'Mean Chey',
+    commune: 'Boeng Tumpun 1',
+    coordinates: { lat: 11.53, lng: 104.91 },
     khmerName: 'បង តាប់',
     name: 'Bong Tab',
     image: '/assets/customer-shop-bong-tab.jpg',
@@ -247,6 +295,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-9',
+    region: 'Kandal',
+    area: 'Leuk Daek',
+    commune: 'Preak Tonloab',
+    coordinates: { lat: 11.16, lng: 105.13 },
     khmerName: 'ឈិន ពៅ',
     name: 'Chhin Pov',
     image: '/assets/customer-shop-chhin-pov.jpg',
@@ -272,6 +324,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-3',
+    region: 'Phnom Penh',
+    area: 'Sen Sok',
+    commune: 'Teuk Thla',
+    coordinates: { lat: 11.568, lng: 104.868 },
     khmerName: 'អាន សេង',
     name: 'An Seng',
     image: '/assets/customer-shop-an-seng.jpg',
@@ -283,6 +339,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-4',
+    region: 'Phnom Penh',
+    area: 'Daun Penh',
+    commune: 'Phsar Thmei',
+    coordinates: { lat: 11.572, lng: 104.921 },
     khmerName: 'អាំង កញ្ញា',
     name: 'Ang Kanha',
     image: '/assets/customer-shop-ang-kanha.jpg',
@@ -294,6 +354,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-5',
+    region: 'Phnom Penh',
+    area: 'Sen Sok',
+    commune: 'Phnom Penh Thmei',
+    coordinates: { lat: 11.604, lng: 104.885 },
     khmerName: 'ប៊ុន សុភារ',
     name: 'Bun Sophear',
     image: '/assets/customer-shop-bun-sophear.jpg',
@@ -332,6 +396,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-6',
+    region: 'Phnom Penh',
+    area: 'Tuol Kouk',
+    commune: 'Boeung Kak 2',
+    coordinates: { lat: 11.589, lng: 104.897 },
     khmerName: 'ចាន់ ធីតា',
     name: 'Chan Thida',
     image: '/assets/customer-shop-chan-thida.jpg',
@@ -343,6 +411,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-7',
+    region: 'Phnom Penh',
+    area: 'Boeung Keng Kang',
+    commune: 'Boeung Keng Kang 1',
+    coordinates: { lat: 11.546, lng: 104.925 },
     khmerName: 'ហេង សុខា',
     name: 'Heng Sokha',
     image: '/assets/customer-shop-heng-sokha.jpg',
@@ -381,6 +453,10 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'c-8',
+    region: 'Phnom Penh',
+    area: 'Chroy Changvar',
+    commune: 'Chroy Changvar',
+    coordinates: { lat: 11.594, lng: 104.939 },
     khmerName: 'គឹម ស៊ាង',
     name: 'Kim Seang',
     image: '/assets/customer-shop-kim-seang.jpg',
@@ -391,6 +467,9 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'p-1',
+    area: 'Mean Chey',
+    commune: 'Boeng Tumpun',
+    coordinates: { lat: 11.527, lng: 104.91 },
     khmerName: 'សុខ លី',
     name: 'Sok Ly Mart',
     ownerEnglish: 'Sok Ly',
@@ -426,6 +505,9 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'p-2',
+    area: 'Sen Sok',
+    commune: 'Teuk Thla',
+    coordinates: { lat: 11.56, lng: 104.869 },
     khmerName: 'ចាន់ ដារ៉ា',
     name: 'Chan Dara Grocery',
     ownerEnglish: 'Chan Dara',
@@ -443,6 +525,9 @@ export const initialCustomers: Customer[] = [
   },
   {
     id: 'p-3',
+    area: 'Chroy Changvar',
+    commune: 'Chroy Changvar',
+    coordinates: { lat: 11.603, lng: 104.942 },
     khmerName: 'ស្រី ពៅ',
     name: 'Srey Pov Shop',
     ownerEnglish: 'Srey Pov',
@@ -458,6 +543,11 @@ export const initialCustomers: Customer[] = [
     address: 'National Road 6A, Chroy Changvar, Phnom Penh',
     distanceMeters: 3500,
   },
+];
+
+export const initialCustomers: Customer[] = [
+  ...(importedCustomers as Customer[]),
+  ...sampleCustomers.filter((customer) => customer.isProspect),
 ];
 
 type PrimaryFilterTab = 'Customers' | 'Prospect';
@@ -1070,6 +1160,14 @@ export function CustomersScreen({
   const [primaryTab, setPrimaryTab] = useState<PrimaryFilterTab>('Customers');
   const [subFilter, setSubFilter] = useState<SubFilterType>('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [discoveryView, setDiscoveryView] = useState<'list' | 'map'>('list');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [locationFilter, setLocationFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState('');
+  const [communeFilter, setCommuneFilter] = useState('');
+  const [radius, setRadius] = useState('');
+  const [nearbyRadius, setNearbyRadius] = useState(5000);
+  const [nearbyCenter, setNearbyCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [swipedCustomerId, setSwipedCustomerId] = useState<string | null>(null);
   const [visitCustomer, setVisitCustomer] = useState<Customer | null>(null);
@@ -1081,6 +1179,17 @@ export function CustomersScreen({
     setActiveMapVisitCustomer(activeMapCustomer);
   }, [activeMapCustomer]);
 
+  async function filterNearby(value: string) {
+    if (!value) { setRadius(''); setNearbyCenter(null); return; }
+    if (!navigator.geolocation) { notify('Location is unavailable in this browser.'); return; }
+    try {
+      const { coords } = await getCurrentLocation(navigator.geolocation);
+      setNearbyRadius(Number(value));
+      setNearbyCenter({ lat: coords.latitude, lng: coords.longitude });
+      setRadius(value);
+    } catch { notify('Allow location access to find nearby customers, then try again.'); }
+  }
+
   function notify(msg: string) {
     setToast(msg);
     setTimeout(() => setToast(''), 2000);
@@ -1090,12 +1199,27 @@ export function CustomersScreen({
     () => initialCustomers.filter((customer) => Boolean(customer.isProspect) === (primaryTab === 'Prospect')),
     [primaryTab],
   );
+  const locationOptions = tabCustomers.flatMap((customer) => customer.shippingAddresses?.length ? customer.shippingAddresses.map((address) => ({ province: address.province || customer.province || customer.region, area: address.area || customer.area, commune: address.commune || customer.commune })) : [{ province: customer.province || customer.region, area: customer.area, commune: customer.commune }]);
   const allCount = tabCustomers.length;
   const directCount = tabCustomers.filter((customer) => customer.type === 'Direct').length;
   const indirectCount = tabCustomers.filter((customer) => customer.type === 'Indirect').length;
 
-  const filteredCustomers = useMemo(() => {
-    return tabCustomers.filter((c) => {
+  const filteredCustomerLocations = useMemo(() => {
+    const distance = (c: Customer) => {
+      if (!nearbyCenter) return c.distanceMeters ?? Infinity;
+      if (!c.coordinates) return Infinity;
+      const rad = (n: number) => n * Math.PI / 180;
+      const a = Math.sin(rad(c.coordinates.lat - nearbyCenter.lat) / 2) ** 2 + Math.cos(rad(nearbyCenter.lat)) * Math.cos(rad(c.coordinates.lat)) * Math.sin(rad(c.coordinates.lng - nearbyCenter.lng) / 2) ** 2;
+      return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+    };
+    return tabCustomers.flatMap((customer) => {
+      const addresses = customer.shippingAddresses?.length ? customer.shippingAddresses : [null];
+      const matches = addresses.map((address) => address ? { ...customer, address: address.address, province: address.province || customer.province, area: address.area || customer.area, commune: address.commune || customer.commune, coordinates: address.coordinates || customer.coordinates, distanceMeters: address.distanceMeters ?? customer.distanceMeters, selectedShippingAddress: address } : customer).filter((c) =>
+        (!locationFilter || (c.province || c.region) === locationFilter) && (!areaFilter || c.area === areaFilter) && (!communeFilter || c.commune === communeFilter) && (nearbyCenter ? distance(c) <= nearbyRadius : !radius || distance(c) <= Number(radius))
+      );
+      matches.sort((a, b) => distance(a) - distance(b));
+      return matches;
+    }).filter((c) => {
       // Sub filter
       if (subFilter !== 'All' && c.type !== subFilter) {
         return false;
@@ -1107,12 +1231,14 @@ export function CustomersScreen({
           c.name.toLowerCase().includes(q) ||
           c.khmerName.includes(q) ||
           c.code.toLowerCase().includes(q) ||
-          c.phone.includes(q)
+          c.phone.includes(q) || (c.address || '').toLowerCase().includes(q)
         );
       }
       return true;
-    });
-  }, [tabCustomers, subFilter, searchQuery]);
+    }).sort((a, b) => radius || nearbyCenter ? distance(a) - distance(b) : 0);
+  }, [tabCustomers, subFilter, searchQuery, locationFilter, areaFilter, communeFilter, radius, nearbyCenter, nearbyRadius]);
+
+  const filteredCustomers = useMemo(() => filteredCustomerLocations.filter((customer, index, all) => all.findIndex((entry) => entry.id === customer.id) === index), [filteredCustomerLocations]);
 
   if (detailCustomer) {
     return <ProspectDetailScreen customer={detailCustomer} onBack={() => setDetailCustomer(null)} attachments={prospectAttachments[detailCustomer.id] || []} onAttachmentsChange={(attachments) => setProspectAttachments((current) => ({ ...current, [detailCustomer.id]: attachments }))} />;
@@ -1244,27 +1370,15 @@ export function CustomersScreen({
 
             <button
               type="button"
-              className="customers-icon-btn"
-              onClick={() => notify('Barcode/QR Scanner opened')}
-              aria-label="Scan QR or Barcode"
+              className="customers-icon-btn se-header-filter"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              aria-label="Filter customers"
+              title="Filter customers"
+              aria-expanded={filtersOpen}
+              aria-controls="se-customer-filters"
+              data-active={Boolean(locationFilter || areaFilter || communeFilter || radius)}
             >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#18181b"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect width="6" height="6" x="3" y="3" rx="1" />
-                <rect width="6" height="6" x="15" y="3" rx="1" />
-                <rect width="6" height="6" x="3" y="15" rx="1" />
-                <path d="M15 15h2v2h-2z" />
-                <path d="M19 15v4" />
-                <path d="M15 19h4" />
-              </svg>
+              <SlidersHorizontal size={22} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -1333,6 +1447,7 @@ export function CustomersScreen({
         </div>
 
         {/* Counts for the selected customer or prospect list */}
+        <div className="se-customer-type-toolbar">
         <div className="customers-sub-chips-row">
           <button
             type="button"
@@ -1358,18 +1473,56 @@ export function CustomersScreen({
             Indirect<span className="chip-count">({indirectCount})</span>
           </button>
         </div>
+          <div className="se-view-toggle" role="group" aria-label="Customer view">
+            <button type="button" aria-label="List view" title="List view" aria-pressed={discoveryView === 'list'} onClick={() => setDiscoveryView('list')}><List size={16} aria-hidden="true" /></button>
+            <button type="button" aria-label="Map view" title="Map view" aria-pressed={discoveryView === 'map'} onClick={() => setDiscoveryView('map')}><Map size={16} aria-hidden="true" /></button>
+          </div>
+        </div>
       </header>
 
+      {filtersOpen && <dialog
+        className="se-filter-sheet"
+        aria-labelledby="se-filter-title"
+        onCancel={() => setFiltersOpen(false)}
+        onClick={(event) => { if (event.target === event.currentTarget) setFiltersOpen(false); }}
+        ref={(node) => {
+          if (!node) return;
+          const parent = node.closest('.customers-screen-container');
+          const position = () => {
+            const bounds = parent?.getBoundingClientRect();
+            if (bounds) { node.style.left = `${bounds.left}px`; node.style.width = `${bounds.width}px`; node.style.bottom = `${Math.max(0, window.innerHeight - bounds.bottom)}px`; node.style.maxHeight = `${bounds.height * 0.88}px`; }
+          };
+          position();
+          if (!node.open) node.showModal();
+          const observer = new ResizeObserver(position);
+          if (parent) observer.observe(parent);
+          window.addEventListener('resize', position);
+          return () => { observer.disconnect(); window.removeEventListener('resize', position); };
+        }}
+      >
+        <div className="se-filter-sheet-content">
+        <span className="se-filter-sheet-handle" aria-hidden="true" />
+        <header><h2 id="se-filter-title">Filter customers</h2><button type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><X size={20} /></button></header>
+        <div id="se-customer-filters" className="se-discovery-filters">
+        <label>Province / city<select value={locationFilter} onChange={(e) => { setLocationFilter(e.target.value); setAreaFilter(''); setCommuneFilter(''); }}><option value="">All locations</option>{[...new Set(locationOptions.map((c) => c.province).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b)).map((value) => <option key={value}>{value}</option>)}</select></label>
+        <label>Area / district<select value={areaFilter} onChange={(e) => { setAreaFilter(e.target.value); setCommuneFilter(''); }}><option value="">All areas</option>{[...new Set(locationOptions.filter((c) => !locationFilter || c.province === locationFilter).map((c) => c.area).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b)).map((value) => <option key={value}>{value}</option>)}</select></label>
+        <label>Commune / sangkat<select value={communeFilter} onChange={(e) => setCommuneFilter(e.target.value)}><option value="">All communes</option>{[...new Set(locationOptions.filter((c) => (!locationFilter || c.province === locationFilter) && (!areaFilter || c.area === areaFilter)).map((c) => c.commune).filter((value): value is string => Boolean(value)))].sort((a, b) => a.localeCompare(b)).map((value) => <option key={value}>{value}</option>)}</select></label>
+        <label>Nearby<select value={radius} onChange={(e) => { void filterNearby(e.target.value); }}><option value="">Any distance</option><option value="500">Within 500 m</option><option value="1000">Within 1 km</option><option value="5000">Within 5 km</option><option value="10000">Within 10 km</option></select></label>
+        </div>
+        <footer><button type="button" className="se-clear-filters" onClick={() => { setLocationFilter(''); setAreaFilter(''); setCommuneFilter(''); setRadius(''); setNearbyCenter(null); }}>Clear filters</button><button type="button" className="shop-primary" onClick={() => setFiltersOpen(false)}>Done</button></footer>
+        </div>
+      </dialog>}
       {/* Scrollable Customer Cards List */}
-      <div className="customers-list-scroll-body">
-        {filteredCustomers.length === 0 ? (
+      <div className={`customers-list-scroll-body ${discoveryView === 'map' ? 'se-map-full-body' : ''}`}>
+        {discoveryView === 'map' && <CustomerDiscoveryMap customers={filteredCustomerLocations} onSelect={setActiveMapVisitCustomer} nearbyActive={Boolean(nearbyCenter)} nearbyRadius={nearbyRadius} nearbyCenter={nearbyCenter} onRadiusChange={setNearbyRadius} onNearby={(point) => { setNearbyCenter(point); setRadius(''); }} onClearNearby={() => setNearbyCenter(null)} />}
+        {filteredCustomers.length === 0 && discoveryView === 'list' ? (
           <div className="customers-empty-state">
             <div className="empty-state-icon">👥</div>
             <div className="empty-state-title">No customers found</div>
             <div className="empty-state-desc">Try changing your search or filter selection.</div>
           </div>
         ) : (
-          filteredCustomers.map((cust) => (
+          discoveryView === 'list' && filteredCustomers.map((cust) => (
             <SwipeableCustomerCard
               key={cust.id}
               customer={cust}
@@ -1386,7 +1539,7 @@ export function CustomersScreen({
                   setVisitCustomer(cust);
                 } else {
                   const defaultAddr =
-                    cust.shippingAddresses?.find((a) => a.isDefault) ||
+                    cust.selectedShippingAddress || cust.shippingAddresses?.find((a) => a.isDefault) ||
                     cust.shippingAddresses?.[0];
                   setActiveMapVisitCustomer({
                     ...cust,
@@ -1421,7 +1574,7 @@ export function CustomersScreen({
             />
           ))
         )}
-        <a href="/assets/customer-shop-credits.html" target="_blank" rel="noreferrer" style={{ display: 'block', textAlign: 'center', fontSize: 11, color: '#6b7280', padding: '12px' }}>Shop photo credits</a>
+        {discoveryView === 'list' && <a href="/assets/customer-shop-credits.html" target="_blank" rel="noreferrer" style={{ display: 'block', textAlign: 'center', fontSize: 11, color: '#6b7280', padding: '12px' }}>Shop photo credits</a>}
       </div>
 
       {/* Floating Action Button (FAB) */}

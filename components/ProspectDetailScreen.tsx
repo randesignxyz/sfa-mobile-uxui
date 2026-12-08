@@ -1,8 +1,9 @@
 'use client';
 
 import './ProspectDetailScreen.css';
+import { CustomerProfileUpdate, profileRequestKey, type ProfileUpdateRequest } from './CustomerProfileUpdate';
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Car, ImageIcon, Map, MapPin, Phone, Store, UserRound, Paperclip, Plus, FileText, X } from 'lucide-react';
 import type { Customer } from './CustomersScreen';
 import { DeviceStatusBar } from './DeviceStatusBar';
@@ -21,6 +22,17 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
   attachments: ProspectAttachment[];
   onAttachmentsChange: (attachments: ProspectAttachment[]) => void;
 }) {
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [profileRequest, setProfileRequest] = useState<ProfileUpdateRequest | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(profileRequestKey) || '[]') as ProfileUpdateRequest[];
+        setProfileRequest(Array.isArray(saved) ? saved.find((request) => request.customerId === customer.id && request.status === 'pending') || null : null);
+      } catch { /* The request form reports storage errors when submitting. */ }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [customer.id]);
   const imageViewer = useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
   const openImage = (url: string, name: string) => {
@@ -52,7 +64,7 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
     }
   };
   const phoneUrl = `tel:${customer.phone.replace(/\s/g, '')}`;
-  const shippingAddresses = customer.shippingAddresses?.length
+  const shippingAddresses: import('./CustomersScreen').ShippingAddress[] = customer.shippingAddresses?.length
     ? customer.shippingAddresses
     : [{ id: `${customer.id}-address`, address: customer.address || '', isDefault: true }];
   const businessRows = [
@@ -64,6 +76,8 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
     ['Region', customer.region],
   ];
 
+  if (editingProfile) return <CustomerProfileUpdate customer={customer} pending={profileRequest} onBack={() => setEditingProfile(false)} onSubmitted={(request) => { setProfileRequest(request); setEditingProfile(false); }} />;
+
   return (
     <section className="prospect-detail-screen" aria-label={customer.isProspect ? 'Prospect detail' : 'Customer detail'}>
       <header className="prospect-detail-header">
@@ -74,6 +88,10 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
         </div>
       </header>
       <div className="prospect-detail-body">
+        <div className="se-profile-request-entry">
+          {profileRequest && <output>Profile update pending · Saved on this device</output>}
+          <button type="button" onClick={() => setEditingProfile(true)}>{profileRequest ? 'View pending profile update' : 'Request profile update'}</button>
+        </div>
         <section className="prospect-detail-card" aria-labelledby="prospect-contact-heading">
           <h2 id="prospect-contact-heading"><UserRound size={18} aria-hidden="true" />Owner & contact</h2>
           <div className="prospect-contact-identity">
@@ -81,9 +99,10 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
               {customer.image ? <Image src={customer.image} alt={`${customer.name} outlet`} width={80} height={80} unoptimized /> : <ImageIcon aria-hidden="true" size={32} />}
             </button>
           </div>
+          {customer.photoIsDemo && <p className="prospect-demo-photo-note">Demo shop photo · Tap to view</p>}
           <dl className="prospect-detail-fields">
-            <div><dt>Owner English</dt><dd>{customer.ownerEnglish || customer.name}</dd></div>
-            <div><dt>Owner Khmer</dt><dd lang="km">{customer.ownerKhmer || customer.khmerName}</dd></div>
+            <div><dt>Owner English</dt><dd>{customer.ownerEnglish || 'Not provided'}</dd></div>
+            <div><dt>Owner Khmer</dt><dd lang="km">{customer.ownerKhmer || 'Not provided'}</dd></div>
             <div><dt>Phone number</dt><dd>{customer.phone ? <a href={phoneUrl}>{customer.phone}<Phone size={14} aria-hidden="true" /></a> : 'Not provided'}</dd></div>
           </dl>
         </section>
@@ -102,7 +121,7 @@ export function ProspectDetailScreen({ customer, onBack, attachments, onAttachme
               <span className="prospect-shipping-badge"><Car size={12} aria-hidden="true" />Shipping{shippingAddresses.length > 1 && address.isDefault ? ' · Default' : ''}</span>
             </div>
             <p>{address.address || 'No address provided'}</p>
-            {address.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.address)}`} target="_blank" rel="noreferrer">View on map<Map size={16} aria-hidden="true" /></a>}
+            {address.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.coordinates ? `${address.coordinates.lat},${address.coordinates.lng}` : address.address)}`} target="_blank" rel="noreferrer">View on map<Map size={16} aria-hidden="true" /></a>}
           </section>
         ))}
         <section className="prospect-detail-card" aria-labelledby="prospect-attachments-heading">

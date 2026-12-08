@@ -1,0 +1,164 @@
+.customer-home-banners {
+  margin-top: 16px;
+}
+.home-banner-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: 18px;
+}
+.home-banner-viewport::-webkit-scrollbar {
+  display: none;
+}
+.home-banner-track {
+  display: flex;
+}
+.home-banner-slide {
+  box-sizing: border-box;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 184px;
+  padding: 20px 18px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.home-banner-slide.is-water {
+  color: #254c49;
+  background: linear-gradient(115deg, #e1efea, #f0f7ed);
+}
+.home-banner-slide.is-noodles {
+  color: #6b4625;
+  background: linear-gradient(115deg, #f5e6ce, #fff3df);
+}
+.home-banner-slide.is-pantry {
+  color: #574e24;
+  background: linear-gradient(115deg, #eee9ca, #f8f5df);
+}
+.home-banner-copy {
+  position: relative;
+  z-index: 1;
+  width: 62%;
+}
+.home-banner-brand {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.home-banner-copy h2 {
+  margin: 9px 0 7px;
+  font-size: 25px;
+  font-weight: 650;
+  line-height: 1.18;
+  letter-spacing: -0.6px;
+}
+.home-banner-copy p {
+  margin: 0;
+  max-width: 170px;
+  font-size: 12px;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+.home-banner-copy > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 13px;
+  padding-block: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+}
+.home-banner-art {
+  position: absolute;
+  right: -4px;
+  bottom: 4px;
+  width: 40%;
+  height: 85%;
+  display: grid;
+  place-items: center;
+}
+.home-banner-art::before {
+  content: '';
+  position: absolute;
+  inset: 18% 0 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: #ffffff65;
+}
+.home-banner-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transform: rotate(-6deg);
+}
+.home-banner-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 4px 0;
+}
+.home-banner-arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #888270;
+}
+.home-banner-arrow:hover {
+  color: #8c7900;
+  background: #f0ecdc;
+}
+.home-banner-arrow:disabled {
+  opacity: 0.4;
+}
+.home-banner-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.home-banner-dots button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 28px;
+  border-radius: 8px;
+}
+.home-banner-dots button span {
+  width: 6px;
+  height: 6px;
+  border-radius: 6px;
+  background: #d5d0c0;
+}
+.home-banner-dots button[aria-pressed='true'] span {
+  width: 20px;
+  background: #b49a00;
+}
+.customer-home-banners button:focus-visible {
+  outline: 2px solid #a18b00;
+  outline-offset: 2px;
+}
+/* Shared text slots prevent the carousel from resizing on language changes. */
+.customer-landing .home-banner-slide { min-height: 220px; padding-block: 16px; }
+.customer-landing .home-banner-brand { line-height: 20px; }
+.customer-landing .home-banner-copy h2 {
+  min-height: 60px;
+  font-size: 22px;
+  line-height: 30px;
+  letter-spacing: 0;
+}
+.customer-landing .home-banner-copy p { min-height: 44px; line-height: 22px; }
+.customer-landing .home-banner-copy > button { min-height: 44px; margin-top: 6px; line-height: 24px; }

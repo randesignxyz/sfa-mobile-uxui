@@ -1,0 +1,15 @@
+.se-profile-update { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:18px; padding:20px; background:#fafaf7; }
+.se-profile-request-note { border:1px solid #e7dfbe; background:#fbf7e9; border-radius:14px; padding:14px; color:#6c613c; font-size:12px; line-height:1.7; }
+.se-profile-request-note p { margin:6px 0 0; }
+.se-profile-update fieldset { display:grid; gap:14px; border:0; padding:0; margin:0; }
+.se-profile-update legend { font-size:15px; font-weight:600; margin-bottom:14px; }
+.se-profile-update label { display:grid; gap:7px; font-size:12px; color:#595b4f; }
+.se-profile-update :is(input,textarea) { width:100%; box-sizing:border-box; border:1px solid #dedfd3; border-radius:10px; background:white; padding:12px; min-height:44px; color:#30372a; font-size:16px; }
+.se-profile-update textarea { min-height:90px; resize:vertical; }
+.se-profile-update small { color:#8a8b7a; overflow-wrap:anywhere; }
+.se-profile-update fieldset:disabled :is(input,textarea) { opacity:1; color:#646957; background:#f1f2eb; }
+.se-profile-request-error { font-size:12px; color:#a73930; }
+.se-profile-request-entry { display:grid; gap:8px; }
+.se-profile-request-entry output { font-size:12px; color:#977721; margin:0; }
+.se-profile-request-entry button { min-height:44px; border:1px solid #cbbd72; border-radius:10px; background:#fffdf3; color:#8b7721; font-size:13px; font-weight:600; }
+.se-profile-update :is(input,textarea,button):focus-visible,.se-profile-request-entry button:focus-visible { outline:2px solid #a18b00; outline-offset:2px; }

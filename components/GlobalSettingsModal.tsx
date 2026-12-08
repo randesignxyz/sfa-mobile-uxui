@@ -4,6 +4,7 @@ import React from 'react';
 import { useSettings, PROMO_CATALOG_TYPES } from '@/context/SettingsContext';
 import { TransactionTypeTag } from '@/components/ui/transaction-type-tag';
 import { PromoDetailTab } from '@/components/CartScreen';
+import { CUSTOMER_NAVIGATION_ITEMS } from '@/lib/customer-navigation';
 
 export function GlobalSettingsModal() {
   const {
@@ -15,6 +16,9 @@ export function GlobalSettingsModal() {
     setReportSettings,
     setReportVersion,
     resetReportSettings,
+    customerNavVisibility,
+    setCustomerNavVisibility,
+    resetCustomerNavigation,
     isGlobalSettingsOpen,
     setIsGlobalSettingsOpen,
     activeSettingsTab,
@@ -52,7 +56,7 @@ export function GlobalSettingsModal() {
           <div className="global-settings-header-left">
             <h2 className="global-settings-title-text">Global Settings</h2>
             <span className="global-settings-sub-text">
-              Configure promotions and system controls
+              Customize your app and demo settings
             </span>
           </div>
 
@@ -62,11 +66,13 @@ export function GlobalSettingsModal() {
               className="promo-reset-btn"
               onClick={() => {
                 if (activeSettingsTab === 'promotions') {
-                   resetPromoSettings();
+                  resetPromoSettings();
                 } else if (activeSettingsTab === 'reports') {
-                   resetReportSettings();
+                  resetReportSettings();
+                } else if (activeSettingsTab === 'navigation') {
+                  resetCustomerNavigation();
                 } else {
-                   resetAllSettings();
+                  resetAllSettings();
                 }
               }}
               title="Reset current settings to default"
@@ -98,7 +104,11 @@ export function GlobalSettingsModal() {
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="global-settings-tabs-bar" role="tablist" aria-label="Settings categories">
+        <div
+          className="global-settings-tabs-bar"
+          role="tablist"
+          aria-label="Settings categories"
+        >
           <button
             type="button"
             role="tab"
@@ -122,7 +132,9 @@ export function GlobalSettingsModal() {
             onClick={() => setActiveSettingsTab('reports')}
           >
             Reports
-            <span className="tab-pill-count">{reportSettings.version.toUpperCase()}</span>
+            <span className="tab-pill-count">
+              {reportSettings.version.toUpperCase()}
+            </span>
           </button>
 
           <button
@@ -135,6 +147,19 @@ export function GlobalSettingsModal() {
             onClick={() => setActiveSettingsTab('order')}
           >
             Order Rules
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSettingsTab === 'navigation'}
+            className={`global-settings-tab-btn ${activeSettingsTab === 'navigation' ? 'is-active' : ''}`}
+            onClick={() => setActiveSettingsTab('navigation')}
+          >
+            Navigation
+            <span className="tab-pill-count">
+              {Object.values(customerNavVisibility).filter(Boolean).length}/4
+            </span>
           </button>
 
           <button
@@ -154,12 +179,73 @@ export function GlobalSettingsModal() {
 
         {/* Modal Body Content */}
         <div className="global-settings-content">
+          {activeSettingsTab === 'navigation' && (
+            <div className="global-settings-section-container">
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">
+                    CUSTOMER BOTTOM NAVIGATION
+                  </span>
+                  <span className="promo-settings-badge">
+                    {
+                      Object.values(customerNavVisibility).filter(Boolean)
+                        .length
+                    }
+                    /4 Visible
+                  </span>
+                </div>
+                <p
+                  className="promo-settings-types-hint"
+                  style={{ marginBottom: 16 }}
+                >
+                  Choose which items appear in the customer’s bottom menu.
+                  Changes apply immediately.
+                </p>
+                <div className="promo-settings-card-group">
+                  {CUSTOMER_NAVIGATION_ITEMS.map((item) => (
+                    <div className="promo-settings-toggle-row" key={item.id}>
+                      <div className="promo-settings-toggle-info">
+                        <label
+                          className="promo-settings-label"
+                          htmlFor={`customer-nav-${item.id}`}
+                        >
+                          {item.label}
+                        </label>
+                        <span className="promo-settings-types-hint">
+                          {item.description}
+                        </span>
+                      </div>
+                      <label className="promo-settings-switch-label">
+                        <input
+                          id={`customer-nav-${item.id}`}
+                          type="checkbox"
+                          checked={customerNavVisibility[item.id]}
+                          onChange={(event) => {
+                            const visible = event.target.checked;
+                            setCustomerNavVisibility((current) => ({
+                              ...current,
+                              [item.id]: visible,
+                            }));
+                          }}
+                          className="promo-switch-input"
+                          aria-label={`Show ${item.label} in customer bottom navigation`}
+                        />
+                        <span className="promo-switch-slider" />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
           {activeSettingsTab === 'promotions' && (
             <div className="global-settings-section-container">
               {/* Promotion Categories */}
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">PROMOTION CATEGORIES</span>
+                  <span className="promo-settings-section-title">
+                    PROMOTION CATEGORIES
+                  </span>
                   <span className="promo-settings-badge">
                     {visibleCategories.length}/2 Active
                   </span>
@@ -168,49 +254,51 @@ export function GlobalSettingsModal() {
                 <div className="global-settings-callout-box">
                   <span className="callout-icon">💡</span>
                   <p className="callout-text">
-                    Hiding a category will automatically update the title in Manual Promotion
-                    (e.g., hiding <strong>Gratis</strong> changes the title to{' '}
-                    <strong>Special Promotion</strong>).
+                    Hiding a category will automatically update the title in
+                    Manual Promotion (e.g., hiding <strong>Gratis</strong>{' '}
+                    changes the title to <strong>Special Promotion</strong>).
                   </p>
                 </div>
 
                 <div className="promo-settings-card-group">
-                  {(['Special Promotion', 'Gratis'] as PromoDetailTab[]).map((cat) => {
-                    const isChecked = promoSettings.categories[cat];
-                    const canToggleOff = visibleCategories.length > 1;
+                  {(['Special Promotion', 'Gratis'] as PromoDetailTab[]).map(
+                    (cat) => {
+                      const isChecked = promoSettings.categories[cat];
+                      const canToggleOff = visibleCategories.length > 1;
 
-                    return (
-                      <div key={cat} className="promo-settings-toggle-row">
-                        <div className="promo-settings-toggle-info">
-                          <span className="promo-settings-label">{cat}</span>
-                          <span className="promo-settings-types-hint">
-                            {cat === 'Special Promotion'
-                              ? 'FOC, TDL, ECT, TDO, TDP, TRA'
-                              : 'TDI, TDD, RSD'}
-                          </span>
+                      return (
+                        <div key={cat} className="promo-settings-toggle-row">
+                          <div className="promo-settings-toggle-info">
+                            <span className="promo-settings-label">{cat}</span>
+                            <span className="promo-settings-types-hint">
+                              {cat === 'Special Promotion'
+                                ? 'FOC, TDL, ECT, TDO, TDP, TRA'
+                                : 'TDI, TDD, RSD'}
+                            </span>
+                          </div>
+                          <label className="promo-settings-switch-label">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              disabled={isChecked && !canToggleOff}
+                              onChange={(e) => {
+                                if (!e.target.checked && !canToggleOff) return;
+                                setPromoSettings((prev) => ({
+                                  ...prev,
+                                  categories: {
+                                    ...prev.categories,
+                                    [cat]: e.target.checked,
+                                  },
+                                }));
+                              }}
+                              className="promo-switch-input"
+                            />
+                            <span className="promo-switch-slider" />
+                          </label>
                         </div>
-                        <label className="promo-settings-switch-label">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            disabled={isChecked && !canToggleOff}
-                            onChange={(e) => {
-                              if (!e.target.checked && !canToggleOff) return;
-                              setPromoSettings((prev) => ({
-                                ...prev,
-                                categories: {
-                                  ...prev.categories,
-                                  [cat]: e.target.checked,
-                                },
-                              }));
-                            }}
-                            className="promo-switch-input"
-                          />
-                          <span className="promo-switch-slider" />
-                        </label>
-                      </div>
-                    );
-                  })}
+                      );
+                    },
+                  )}
                 </div>
               </section>
 
@@ -218,7 +306,9 @@ export function GlobalSettingsModal() {
               {promoSettings.categories['Special Promotion'] && (
                 <section className="promo-settings-section">
                   <div className="promo-settings-section-header">
-                    <span className="promo-settings-section-title">SPECIAL PROMOTION TYPES</span>
+                    <span className="promo-settings-section-title">
+                      SPECIAL PROMOTION TYPES
+                    </span>
                     <span className="promo-settings-badge">
                       {promoSettings.types['Special Promotion'].length}/
                       {PROMO_CATALOG_TYPES['Special Promotion'].length} Enabled
@@ -227,14 +317,23 @@ export function GlobalSettingsModal() {
 
                   <div className="promo-settings-card-group">
                     {PROMO_CATALOG_TYPES['Special Promotion'].map((item) => {
-                      const isChecked = promoSettings.types['Special Promotion'].includes(item.code);
+                      const isChecked = promoSettings.types[
+                        'Special Promotion'
+                      ].includes(item.code);
                       return (
-                        <div key={item.code} className="promo-settings-toggle-row">
+                        <div
+                          key={item.code}
+                          className="promo-settings-toggle-row"
+                        >
                           <div className="promo-settings-type-left">
                             <TransactionTypeTag code={item.code} />
                             <div className="promo-settings-type-info">
-                              <span className="promo-settings-label">{item.name}</span>
-                              <span className="promo-settings-desc">{item.desc}</span>
+                              <span className="promo-settings-label">
+                                {item.name}
+                              </span>
+                              <span className="promo-settings-desc">
+                                {item.desc}
+                              </span>
                             </div>
                           </div>
                           <label className="promo-settings-switch-label">
@@ -243,8 +342,15 @@ export function GlobalSettingsModal() {
                               checked={isChecked}
                               onChange={(e) => {
                                 const nextList = e.target.checked
-                                  ? [...promoSettings.types['Special Promotion'], item.code]
-                                  : promoSettings.types['Special Promotion'].filter((c) => c !== item.code);
+                                  ? [
+                                      ...promoSettings.types[
+                                        'Special Promotion'
+                                      ],
+                                      item.code,
+                                    ]
+                                  : promoSettings.types[
+                                      'Special Promotion'
+                                    ].filter((c) => c !== item.code);
                                 setPromoSettings((prev) => ({
                                   ...prev,
                                   types: {
@@ -268,7 +374,9 @@ export function GlobalSettingsModal() {
               {promoSettings.categories['Gratis'] && (
                 <section className="promo-settings-section">
                   <div className="promo-settings-section-header">
-                    <span className="promo-settings-section-title">GRATIS TYPES</span>
+                    <span className="promo-settings-section-title">
+                      GRATIS TYPES
+                    </span>
                     <span className="promo-settings-badge">
                       {promoSettings.types['Gratis'].length}/
                       {PROMO_CATALOG_TYPES['Gratis'].length} Enabled
@@ -277,14 +385,23 @@ export function GlobalSettingsModal() {
 
                   <div className="promo-settings-card-group">
                     {PROMO_CATALOG_TYPES['Gratis'].map((item) => {
-                      const isChecked = promoSettings.types['Gratis'].includes(item.code);
+                      const isChecked = promoSettings.types['Gratis'].includes(
+                        item.code,
+                      );
                       return (
-                        <div key={item.code} className="promo-settings-toggle-row">
+                        <div
+                          key={item.code}
+                          className="promo-settings-toggle-row"
+                        >
                           <div className="promo-settings-type-left">
                             <TransactionTypeTag code={item.code} />
                             <div className="promo-settings-type-info">
-                              <span className="promo-settings-label">{item.name}</span>
-                              <span className="promo-settings-desc">{item.desc}</span>
+                              <span className="promo-settings-label">
+                                {item.name}
+                              </span>
+                              <span className="promo-settings-desc">
+                                {item.desc}
+                              </span>
                             </div>
                           </div>
                           <label className="promo-settings-switch-label">
@@ -293,8 +410,13 @@ export function GlobalSettingsModal() {
                               checked={isChecked}
                               onChange={(e) => {
                                 const nextList = e.target.checked
-                                  ? [...promoSettings.types['Gratis'], item.code]
-                                  : promoSettings.types['Gratis'].filter((c) => c !== item.code);
+                                  ? [
+                                      ...promoSettings.types['Gratis'],
+                                      item.code,
+                                    ]
+                                  : promoSettings.types['Gratis'].filter(
+                                      (c) => c !== item.code,
+                                    );
                                 setPromoSettings((prev) => ({
                                   ...prev,
                                   types: {
@@ -321,16 +443,22 @@ export function GlobalSettingsModal() {
               {/* Report Version Presets */}
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">ACTIVE REPORT VERSION</span>
+                  <span className="promo-settings-section-title">
+                    ACTIVE REPORT VERSION
+                  </span>
                   <span className="promo-settings-badge">
-                    {reportSettings.version === 'v2' ? 'v2.0 Modern' : 'v1.0 Classic'}
+                    {reportSettings.version === 'v2'
+                      ? 'v2.0 Modern'
+                      : 'v1.0 Classic'}
                   </span>
                 </div>
 
                 <div className="global-settings-callout-box">
                   <span className="callout-icon">📊</span>
                   <span className="callout-text">
-                    Switch between Version 1 (Horizontal View) and Version 2 (Gauges & Carousel). You can also customize individual card styles below.
+                    Switch between Version 1 (Horizontal View) and Version 2
+                    (Gauges & Carousel). You can also customize individual card
+                    styles below.
                   </span>
                 </div>
 
@@ -344,15 +472,24 @@ export function GlobalSettingsModal() {
                   >
                     <div className="version-preset-header">
                       <div className="version-preset-title-row">
-                        <span className="version-preset-name">Version 1 (Classic)</span>
-                        <span className="version-preset-badge v1">Gauge & 3 Stats</span>
+                        <span className="version-preset-name">
+                          Version 1 (Classic)
+                        </span>
+                        <span className="version-preset-badge v1">
+                          Gauge & 3 Stats
+                        </span>
                       </div>
-                      <div className={`version-preset-radio ${reportSettings.version === 'v1' ? 'checked' : ''}`}>
-                        {reportSettings.version === 'v1' && <span className="radio-inner-dot" />}
+                      <div
+                        className={`version-preset-radio ${reportSettings.version === 'v1' ? 'checked' : ''}`}
+                      >
+                        {reportSettings.version === 'v1' && (
+                          <span className="radio-inner-dot" />
+                        )}
                       </div>
                     </div>
                     <p className="version-preset-desc">
-                      Centered semicircular gauge with Planned, Actual & Trend stats. Outlets displayed in a structured breakdown table.
+                      Centered semicircular gauge with Planned, Actual & Trend
+                      stats. Outlets displayed in a structured breakdown table.
                     </p>
                     <div className="version-preset-features">
                       <span className="feature-chip">Centered Gauge</span>
@@ -370,15 +507,25 @@ export function GlobalSettingsModal() {
                   >
                     <div className="version-preset-header">
                       <div className="version-preset-title-row">
-                        <span className="version-preset-name">Version 2 (Modern)</span>
-                        <span className="version-preset-badge v2">Horizon & Gauges</span>
+                        <span className="version-preset-name">
+                          Version 2 (Modern)
+                        </span>
+                        <span className="version-preset-badge v2">
+                          Horizon & Gauges
+                        </span>
                       </div>
-                      <div className={`version-preset-radio ${reportSettings.version === 'v2' ? 'checked' : ''}`}>
-                        {reportSettings.version === 'v2' && <span className="radio-inner-dot" />}
+                      <div
+                        className={`version-preset-radio ${reportSettings.version === 'v2' ? 'checked' : ''}`}
+                      >
+                        {reportSettings.version === 'v2' && (
+                          <span className="radio-inner-dot" />
+                        )}
                       </div>
                     </div>
                     <p className="version-preset-desc">
-                      50/50 horizontal split with semi-circular gauges & trend pill. Horizontal swipeable carousel for Outlets (C, L, P cards).
+                      50/50 horizontal split with semi-circular gauges & trend
+                      pill. Horizontal swipeable carousel for Outlets (C, L, P
+                      cards).
                     </p>
                     <div className="version-preset-features">
                       <span className="feature-chip">Semi Gauges</span>
@@ -392,14 +539,18 @@ export function GlobalSettingsModal() {
               {/* Individual Card Display Style */}
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">CUSTOMIZE CARD DISPLAY STYLES</span>
+                  <span className="promo-settings-section-title">
+                    CUSTOMIZE CARD DISPLAY STYLES
+                  </span>
                 </div>
 
                 <div className="promo-settings-card-group">
                   {/* Visit Rate Card Style */}
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Visit Rate Style</span>
+                      <span className="promo-settings-label">
+                        Visit Rate Style
+                      </span>
                       <span className="promo-settings-types-hint">
                         Choose horizon row or centered gauge layout
                       </span>
@@ -408,14 +559,24 @@ export function GlobalSettingsModal() {
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.callRateStyle === 'gauge' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, callRateStyle: 'gauge' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            callRateStyle: 'gauge',
+                          }))
+                        }
                       >
                         Horizon Row (V2)
                       </button>
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.callRateStyle === 'bar' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, callRateStyle: 'bar' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            callRateStyle: 'bar',
+                          }))
+                        }
                       >
                         Centered Gauge (V1)
                       </button>
@@ -425,7 +586,9 @@ export function GlobalSettingsModal() {
                   {/* Productive Rate Card Style */}
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Productive Rate Style</span>
+                      <span className="promo-settings-label">
+                        Productive Rate Style
+                      </span>
                       <span className="promo-settings-types-hint">
                         Choose horizon row or centered gauge layout
                       </span>
@@ -434,14 +597,24 @@ export function GlobalSettingsModal() {
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.productiveRateStyle === 'gauge' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, productiveRateStyle: 'gauge' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            productiveRateStyle: 'gauge',
+                          }))
+                        }
                       >
                         Horizon Row (V2)
                       </button>
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.productiveRateStyle === 'bar' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, productiveRateStyle: 'bar' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            productiveRateStyle: 'bar',
+                          }))
+                        }
                       >
                         Centered Gauge (V1)
                       </button>
@@ -451,7 +624,9 @@ export function GlobalSettingsModal() {
                   {/* Outlets Style */}
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Outlets Card Style</span>
+                      <span className="promo-settings-label">
+                        Outlets Card Style
+                      </span>
                       <span className="promo-settings-types-hint">
                         Horizontal swipeable carousel vs classic vertical table
                       </span>
@@ -460,14 +635,24 @@ export function GlobalSettingsModal() {
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.outletsStyle === 'carousel' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, outletsStyle: 'carousel' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            outletsStyle: 'carousel',
+                          }))
+                        }
                       >
                         Carousel (V2)
                       </button>
                       <button
                         type="button"
                         className={`pill-option ${reportSettings.outletsStyle === 'classic' ? 'is-selected' : ''}`}
-                        onClick={() => setReportSettings(prev => ({ ...prev, outletsStyle: 'classic' }))}
+                        onClick={() =>
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            outletsStyle: 'classic',
+                          }))
+                        }
                       >
                         Classic (V1)
                       </button>
@@ -477,7 +662,9 @@ export function GlobalSettingsModal() {
                   {/* Show Trend Indicators */}
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Trend Indicators</span>
+                      <span className="promo-settings-label">
+                        Trend Indicators
+                      </span>
                       <span className="promo-settings-types-hint">
                         Display percentage change pills or indicators on cards
                       </span>
@@ -487,7 +674,10 @@ export function GlobalSettingsModal() {
                         type="checkbox"
                         checked={reportSettings.showTrends}
                         onChange={(e) =>
-                          setReportSettings(prev => ({ ...prev, showTrends: e.target.checked }))
+                          setReportSettings((prev) => ({
+                            ...prev,
+                            showTrends: e.target.checked,
+                          }))
                         }
                         className="promo-switch-input"
                       />
@@ -500,29 +690,68 @@ export function GlobalSettingsModal() {
               {/* Card Visibility / Information display */}
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">VISIBLE METRICS & CARDS</span>
+                  <span className="promo-settings-section-title">
+                    VISIBLE METRICS & CARDS
+                  </span>
                   <span className="promo-settings-badge">
-                    {Object.values(reportSettings.visibleCards).filter(Boolean).length}/7 Active
+                    {
+                      Object.values(reportSettings.visibleCards).filter(Boolean)
+                        .length
+                    }
+                    /7 Active
                   </span>
                 </div>
 
                 <div className="promo-settings-card-group">
                   {[
-                    { key: 'callRate', label: 'Visit Rate Card', hint: 'Planned vs Actual visits and progress' },
-                    { key: 'productiveRate', label: 'Productive Rate Card', hint: 'Productive vs Manual visits' },
-                    { key: 'outlets', label: 'Outlets Breakdown', hint: 'Customer types, active, inactive, new counts' },
-                    { key: 'tdiContract', label: 'TDI Customer & Contracts', hint: 'Compliance, target achievements' },
-                    { key: 'totalSales', label: 'Total Sales Revenue', hint: 'USD value, cases achieved vs target' },
-                    { key: 'performanceLevel', label: 'Performance Level', hint: 'Total score and breakdown criteria' },
-                    { key: 'balanceScoreCard', label: 'Balance Scorecard', hint: 'Working days, remaining days & BTG' },
+                    {
+                      key: 'callRate',
+                      label: 'Visit Rate Card',
+                      hint: 'Planned vs Actual visits and progress',
+                    },
+                    {
+                      key: 'productiveRate',
+                      label: 'Productive Rate Card',
+                      hint: 'Productive vs Manual visits',
+                    },
+                    {
+                      key: 'outlets',
+                      label: 'Outlets Breakdown',
+                      hint: 'Customer types, active, inactive, new counts',
+                    },
+                    {
+                      key: 'tdiContract',
+                      label: 'TDI Customer & Contracts',
+                      hint: 'Compliance, target achievements',
+                    },
+                    {
+                      key: 'totalSales',
+                      label: 'Total Sales Revenue',
+                      hint: 'USD value, cases achieved vs target',
+                    },
+                    {
+                      key: 'performanceLevel',
+                      label: 'Performance Level',
+                      hint: 'Total score and breakdown criteria',
+                    },
+                    {
+                      key: 'balanceScoreCard',
+                      label: 'Balance Scorecard',
+                      hint: 'Working days, remaining days & BTG',
+                    },
                   ].map((card) => {
-                    const k = card.key as keyof typeof reportSettings.visibleCards;
+                    const k =
+                      card.key as keyof typeof reportSettings.visibleCards;
                     const isChecked = reportSettings.visibleCards[k];
                     return (
                       <div key={card.key} className="promo-settings-toggle-row">
                         <div className="promo-settings-toggle-info">
-                          <span className="promo-settings-label">{card.label}</span>
-                          <span className="promo-settings-types-hint">{card.hint}</span>
+                          <span className="promo-settings-label">
+                            {card.label}
+                          </span>
+                          <span className="promo-settings-types-hint">
+                            {card.hint}
+                          </span>
                         </div>
                         <label className="promo-settings-switch-label">
                           <input
@@ -530,7 +759,7 @@ export function GlobalSettingsModal() {
                             checked={isChecked}
                             onChange={(e) => {
                               const checked = e.target.checked;
-                              setReportSettings(prev => ({
+                              setReportSettings((prev) => ({
                                 ...prev,
                                 visibleCards: {
                                   ...prev.visibleCards,
@@ -554,15 +783,20 @@ export function GlobalSettingsModal() {
             <div className="global-settings-section-container">
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">SALES & ORDER CONTROLS</span>
+                  <span className="promo-settings-section-title">
+                    SALES & ORDER CONTROLS
+                  </span>
                 </div>
 
                 <div className="promo-settings-card-group">
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Auto-evaluate Schemes</span>
+                      <span className="promo-settings-label">
+                        Auto-evaluate Schemes
+                      </span>
                       <span className="promo-settings-types-hint">
-                        Automatically match highest discount tiers on quantity thresholds
+                        Automatically match highest discount tiers on quantity
+                        thresholds
                       </span>
                     </div>
                     <label className="promo-settings-switch-label">
@@ -578,7 +812,9 @@ export function GlobalSettingsModal() {
 
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Order Notifications</span>
+                      <span className="promo-settings-label">
+                        Order Notifications
+                      </span>
                       <span className="promo-settings-types-hint">
                         Show confirmation toast messages when modifying carts
                       </span>
@@ -587,7 +823,9 @@ export function GlobalSettingsModal() {
                       <input
                         type="checkbox"
                         checked={enableNotifications}
-                        onChange={(e) => setEnableNotifications(e.target.checked)}
+                        onChange={(e) =>
+                          setEnableNotifications(e.target.checked)
+                        }
                         className="promo-switch-input"
                       />
                       <span className="promo-switch-slider" />
@@ -596,7 +834,9 @@ export function GlobalSettingsModal() {
 
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Default Unit of Measure</span>
+                      <span className="promo-settings-label">
+                        Default Unit of Measure
+                      </span>
                       <span className="promo-settings-types-hint">
                         Preferred unit when adding new items to order
                       </span>
@@ -627,13 +867,17 @@ export function GlobalSettingsModal() {
             <div className="global-settings-section-container">
               <section className="promo-settings-section">
                 <div className="promo-settings-section-header">
-                  <span className="promo-settings-section-title">VIEWPORT & HARDWARE SIMULATION</span>
+                  <span className="promo-settings-section-title">
+                    VIEWPORT & HARDWARE SIMULATION
+                  </span>
                 </div>
 
                 <div className="promo-settings-card-group">
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Device Hardware Frame</span>
+                      <span className="promo-settings-label">
+                        Device Hardware Frame
+                      </span>
                       <span className="promo-settings-types-hint">
                         Select device chassis profile and screen proportions
                       </span>
@@ -642,7 +886,9 @@ export function GlobalSettingsModal() {
                       <button
                         type="button"
                         className={`pill-option ${
-                          deviceModel === 'iphone-16-pro-max' ? 'is-selected' : ''
+                          deviceModel === 'iphone-16-pro-max'
+                            ? 'is-selected'
+                            : ''
                         }`}
                         onClick={() => setDeviceModel('iphone-16-pro-max')}
                       >
@@ -662,7 +908,9 @@ export function GlobalSettingsModal() {
 
                   <div className="promo-settings-toggle-row">
                     <div className="promo-settings-toggle-info">
-                      <span className="promo-settings-label">Screen Orientation</span>
+                      <span className="promo-settings-label">
+                        Screen Orientation
+                      </span>
                       <span className="promo-settings-types-hint">
                         Toggle between portrait and horizontal landscape mode
                       </span>

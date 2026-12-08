@@ -10,7 +10,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "dev:api": "node scripts/local-prototype/server.mjs",
+    "setup:admin": "node scripts/local-prototype/setup-admin.mjs",
+    "dev:admin": "npm --prefix work/sfa-backend-uxui run dev -- --port 8771 --strictPort",
+    "dev:prototype": "node scripts/local-prototype/dev.mjs",
+    "test:prototype": "node --test tests/local-prototype/*.test.mjs",
+    "test:location": "node --experimental-strip-types --test tests/location-picker.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "1.7.0",

@@ -21,6 +21,7 @@
 .prospect-photo-credits { display: block; text-align: center; font-size: 10px; color: #758092; padding: 8px 16px 16px; }
 .prospect-detail-screen a:focus-visible, .prospect-detail-screen button:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
 .prospect-contact-identity { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 12px; }
+.prospect-demo-photo-note { margin: -4px 0 16px; text-align: center; color: #758092; font-size: 10px; line-height: 1.5; }
 .prospect-attachments-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
 .prospect-attachments-heading h2 { margin: 0; }
 .prospect-attachments-heading h2 > span { color: #758092; font-size: 12px; font-weight: 500; }

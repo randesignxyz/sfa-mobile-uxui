@@ -1,7 +1,18 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useMemo,
+} from 'react';
 import { PromoTypeCode, PromoDetailTab } from '@/components/CartScreen';
+import {
+  DEFAULT_CUSTOMER_NAVIGATION,
+  normalizeCustomerNavigation,
+  type CustomerNavigationVisibility,
+} from '@/lib/customer-navigation';
 
 export interface PromoTypeCatalogItem {
   code: PromoTypeCode;
@@ -9,19 +20,58 @@ export interface PromoTypeCatalogItem {
   desc: string;
 }
 
-export const PROMO_CATALOG_TYPES: Record<PromoDetailTab, PromoTypeCatalogItem[]> = {
+export const PROMO_CATALOG_TYPES: Record<
+  PromoDetailTab,
+  PromoTypeCatalogItem[]
+> = {
   'Special Promotion': [
-    { code: 'FOC', name: 'Free of Charge', desc: 'Bonus items attached to order' },
-    { code: 'TDL', name: 'Trade Discount Line', desc: 'Line item trade discount' },
-    { code: 'ECT', name: 'Empty Container', desc: 'Returnable container discount' },
-    { code: 'TDO', name: 'Trade Discount Order', desc: 'Order-level trade discount' },
-    { code: 'TDP', name: 'Trade Discount Product', desc: 'Product-level trade discount' },
-    { code: 'TRA', name: 'Trade Allowance', desc: 'General trade promotion allowance' },
+    {
+      code: 'FOC',
+      name: 'Free of Charge',
+      desc: 'Bonus items attached to order',
+    },
+    {
+      code: 'TDL',
+      name: 'Trade Discount Line',
+      desc: 'Line item trade discount',
+    },
+    {
+      code: 'ECT',
+      name: 'Empty Container',
+      desc: 'Returnable container discount',
+    },
+    {
+      code: 'TDO',
+      name: 'Trade Discount Order',
+      desc: 'Order-level trade discount',
+    },
+    {
+      code: 'TDP',
+      name: 'Trade Discount Product',
+      desc: 'Product-level trade discount',
+    },
+    {
+      code: 'TRA',
+      name: 'Trade Allowance',
+      desc: 'General trade promotion allowance',
+    },
   ],
   Gratis: [
-    { code: 'TDI', name: 'Trade Discount Invoice', desc: 'Invoice gratis promotion' },
-    { code: 'TDD', name: 'Trade Discount Delivery', desc: 'Delivery reward gratis allowance' },
-    { code: 'RSD', name: 'Retail Special Discount', desc: 'Special retail incentive' },
+    {
+      code: 'TDI',
+      name: 'Trade Discount Invoice',
+      desc: 'Invoice gratis promotion',
+    },
+    {
+      code: 'TDD',
+      name: 'Trade Discount Delivery',
+      desc: 'Delivery reward gratis allowance',
+    },
+    {
+      code: 'RSD',
+      name: 'Retail Special Discount',
+      desc: 'Special retail incentive',
+    },
   ],
 };
 
@@ -83,7 +133,12 @@ export const DEFAULT_REPORT_SETTINGS: ReportCardStyleSettings = {
   },
 };
 
-export type GlobalSettingsTab = 'promotions' | 'order' | 'reports' | 'device';
+export type GlobalSettingsTab =
+  | 'promotions'
+  | 'order'
+  | 'reports'
+  | 'navigation'
+  | 'device';
 
 export interface SettingsContextType {
   // Promotion settings
@@ -95,9 +150,17 @@ export interface SettingsContextType {
 
   // Report customization settings
   reportSettings: ReportCardStyleSettings;
-  setReportSettings: React.Dispatch<React.SetStateAction<ReportCardStyleSettings>>;
+  setReportSettings: React.Dispatch<
+    React.SetStateAction<ReportCardStyleSettings>
+  >;
   setReportVersion: (version: ReportUiVersion) => void;
   resetReportSettings: () => void;
+
+  customerNavVisibility: CustomerNavigationVisibility;
+  setCustomerNavVisibility: React.Dispatch<
+    React.SetStateAction<CustomerNavigationVisibility>
+  >;
+  resetCustomerNavigation: () => void;
 
   // Global settings modal controls
   isGlobalSettingsOpen: boolean;
@@ -120,7 +183,9 @@ export interface SettingsContextType {
   resetAllSettings: () => void;
 }
 
-const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
+const SettingsContext = createContext<SettingsContextType | undefined>(
+  undefined,
+);
 
 export function SettingsProvider({
   children,
@@ -136,38 +201,46 @@ export function SettingsProvider({
   onOrientationChange?: (landscape: boolean) => void;
 }) {
   // Promo settings with localStorage persistence
-  const [promoSettings, setPromoSettings] = useState<PromoDisplaySettings>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('sfa_promo_display_settings');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return {
-            categories: {
-              'Special Promotion': parsed?.categories?.['Special Promotion'] ?? true,
-              Gratis: parsed?.categories?.Gratis ?? true,
-            },
-            types: {
-              'Special Promotion': Array.isArray(parsed?.types?.['Special Promotion'])
-                ? parsed.types['Special Promotion']
-                : DEFAULT_PROMO_SETTINGS.types['Special Promotion'],
-              Gratis: Array.isArray(parsed?.types?.Gratis)
-                ? parsed.types.Gratis
-                : DEFAULT_PROMO_SETTINGS.types.Gratis,
-            },
-          };
+  const [promoSettings, setPromoSettings] = useState<PromoDisplaySettings>(
+    () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('sfa_promo_display_settings');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return {
+              categories: {
+                'Special Promotion':
+                  parsed?.categories?.['Special Promotion'] ?? true,
+                Gratis: parsed?.categories?.Gratis ?? true,
+              },
+              types: {
+                'Special Promotion': Array.isArray(
+                  parsed?.types?.['Special Promotion'],
+                )
+                  ? parsed.types['Special Promotion']
+                  : DEFAULT_PROMO_SETTINGS.types['Special Promotion'],
+                Gratis: Array.isArray(parsed?.types?.Gratis)
+                  ? parsed.types.Gratis
+                  : DEFAULT_PROMO_SETTINGS.types.Gratis,
+              },
+            };
+          }
+        } catch (e) {
+          // Fallback to default
         }
-      } catch (e) {
-        // Fallback to default
       }
-    }
-    return DEFAULT_PROMO_SETTINGS;
-  });
+      return DEFAULT_PROMO_SETTINGS;
+    },
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('sfa_promo_display_settings', JSON.stringify(promoSettings));
+        localStorage.setItem(
+          'sfa_promo_display_settings',
+          JSON.stringify(promoSettings),
+        );
       } catch (e) {
         // ignore
       }
@@ -175,40 +248,50 @@ export function SettingsProvider({
   }, [promoSettings]);
 
   // Report settings with localStorage persistence
-  const [reportSettings, setReportSettings] = useState<ReportCardStyleSettings>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('sfa_report_display_settings');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          return {
-            version: parsed?.version === 'v2' ? 'v2' : 'v1',
-            callRateStyle: parsed?.callRateStyle === 'gauge' ? 'gauge' : 'bar',
-            productiveRateStyle: parsed?.productiveRateStyle === 'gauge' ? 'gauge' : 'bar',
-            outletsStyle: parsed?.outletsStyle === 'carousel' ? 'carousel' : 'classic',
-            showTrends: parsed?.showTrends ?? true,
-            visibleCards: {
-              callRate: parsed?.visibleCards?.callRate ?? true,
-              productiveRate: parsed?.visibleCards?.productiveRate ?? true,
-              outlets: parsed?.visibleCards?.outlets ?? true,
-              tdiContract: parsed?.visibleCards?.tdiContract ?? true,
-              totalSales: parsed?.visibleCards?.totalSales ?? true,
-              performanceLevel: parsed?.visibleCards?.performanceLevel ?? true,
-              balanceScoreCard: parsed?.visibleCards?.balanceScoreCard ?? true,
-            },
-          };
+  const [reportSettings, setReportSettings] = useState<ReportCardStyleSettings>(
+    () => {
+      if (typeof window !== 'undefined') {
+        try {
+          const saved = localStorage.getItem('sfa_report_display_settings');
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            return {
+              version: parsed?.version === 'v2' ? 'v2' : 'v1',
+              callRateStyle:
+                parsed?.callRateStyle === 'gauge' ? 'gauge' : 'bar',
+              productiveRateStyle:
+                parsed?.productiveRateStyle === 'gauge' ? 'gauge' : 'bar',
+              outletsStyle:
+                parsed?.outletsStyle === 'carousel' ? 'carousel' : 'classic',
+              showTrends: parsed?.showTrends ?? true,
+              visibleCards: {
+                callRate: parsed?.visibleCards?.callRate ?? true,
+                productiveRate: parsed?.visibleCards?.productiveRate ?? true,
+                outlets: parsed?.visibleCards?.outlets ?? true,
+                tdiContract: parsed?.visibleCards?.tdiContract ?? true,
+                totalSales: parsed?.visibleCards?.totalSales ?? true,
+                performanceLevel:
+                  parsed?.visibleCards?.performanceLevel ?? true,
+                balanceScoreCard:
+                  parsed?.visibleCards?.balanceScoreCard ?? true,
+              },
+            };
+          }
+        } catch (e) {
+          // Fallback to default
         }
-      } catch (e) {
-        // Fallback to default
       }
-    }
-    return DEFAULT_REPORT_SETTINGS;
-  });
+      return DEFAULT_REPORT_SETTINGS;
+    },
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('sfa_report_display_settings', JSON.stringify(reportSettings));
+        localStorage.setItem(
+          'sfa_report_display_settings',
+          JSON.stringify(reportSettings),
+        );
       } catch (e) {
         // ignore
       }
@@ -216,7 +299,7 @@ export function SettingsProvider({
   }, [reportSettings]);
 
   const setReportVersion = (version: ReportUiVersion) => {
-    setReportSettings(prev => ({
+    setReportSettings((prev) => ({
       ...prev,
       version,
       callRateStyle: version === 'v1' ? 'bar' : 'gauge',
@@ -229,12 +312,48 @@ export function SettingsProvider({
     setReportSettings(DEFAULT_REPORT_SETTINGS);
   };
 
+  // Persist customer bottom navigation visibility.
+  const [customerNavVisibility, setCustomerNavVisibility] = useState(
+    DEFAULT_CUSTOMER_NAVIGATION,
+  );
+  const [navigationLoaded, setNavigationLoaded] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem('sfa_customer_navigation');
+        setCustomerNavVisibility(
+          normalizeCustomerNavigation(saved ? JSON.parse(saved) : null),
+        );
+      } catch {
+        setCustomerNavVisibility(DEFAULT_CUSTOMER_NAVIGATION);
+      }
+      setNavigationLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!navigationLoaded) return;
+    try {
+      localStorage.setItem(
+        'sfa_customer_navigation',
+        JSON.stringify(customerNavVisibility),
+      );
+    } catch {
+      /* Navigation settings still work without browser storage. */
+    }
+  }, [customerNavVisibility, navigationLoaded]);
+  const resetCustomerNavigation = () =>
+    setCustomerNavVisibility(DEFAULT_CUSTOMER_NAVIGATION);
+
   // Modal UI state
   const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false);
-  const [activeSettingsTab, setActiveSettingsTab] = useState<GlobalSettingsTab>('promotions');
+  const [activeSettingsTab, setActiveSettingsTab] =
+    useState<GlobalSettingsTab>('promotions');
 
   // App & Device Controls
-  const [deviceModel, setDeviceModelState] = useState<'iphone-16-pro-max' | 'iphone-13'>(initialDeviceModel);
+  const [deviceModel, setDeviceModelState] = useState<
+    'iphone-16-pro-max' | 'iphone-13'
+  >(initialDeviceModel);
   const [isLandscape, setIsLandscapeState] = useState(initialIsLandscape);
   const [autoPromotions, setAutoPromotions] = useState(true);
   const [defaultUom, setDefaultUom] = useState<'Case' | 'Pack'>('Case');
@@ -262,6 +381,7 @@ export function SettingsProvider({
   const resetAllSettings = () => {
     setPromoSettings(DEFAULT_PROMO_SETTINGS);
     setReportSettings(DEFAULT_REPORT_SETTINGS);
+    resetCustomerNavigation();
     setAutoPromotions(true);
     setDefaultUom('Case');
     setEnableNotifications(true);
@@ -270,7 +390,8 @@ export function SettingsProvider({
   // Compute visibleCategories
   const visibleCategories = useMemo(() => {
     const list: PromoDetailTab[] = [];
-    if (promoSettings.categories['Special Promotion']) list.push('Special Promotion');
+    if (promoSettings.categories['Special Promotion'])
+      list.push('Special Promotion');
     if (promoSettings.categories['Gratis']) list.push('Gratis');
     return list;
   }, [promoSettings.categories]);
@@ -295,6 +416,9 @@ export function SettingsProvider({
         setReportSettings,
         setReportVersion,
         resetReportSettings,
+        customerNavVisibility,
+        setCustomerNavVisibility,
+        resetCustomerNavigation,
         isGlobalSettingsOpen,
         setIsGlobalSettingsOpen,
         activeSettingsTab,

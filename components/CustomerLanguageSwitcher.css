@@ -1,0 +1,79 @@
+.customer-language-switcher {
+  position: relative;
+  flex-shrink: 0;
+}
+.customer-language-trigger {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #eae5d0;
+  border-radius: 50%;
+  background: white;
+  color: #807334;
+}
+.customer-language-trigger:hover {
+  background: #f7f3e3;
+}
+.customer-language-trigger:focus-visible {
+  outline: 2px solid #a18b00;
+  outline-offset: 3px;
+}
+/* Keep Latin text and numeric metrics in the same font in both languages.
+   Khmer glyphs use the preloaded Khmer fallback without changing the layout. */
+.customer-store {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+  font-family: var(--font-inter), var(--font-kantumruy), sans-serif;
+}
+.customer-store :is(button, input, textarea, select) {
+  font-family: inherit;
+}
+.customer-store .shop-header {
+  flex-shrink: 0;
+  min-height: 80px;
+}
+.customer-store .shop-home-header {
+  min-height: 104px;
+}
+.customer-store .shop-greeting-text > span:first-child,
+.customer-store .shop-greeting-text .shop-greeting-profile-link {
+  line-height: 20px;
+}
+.customer-store .shop-header .shop-greeting-text h1 {
+  line-height: 28px;
+  letter-spacing: 0;
+}
+.customer-store .shop-nav {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.customer-store .shop-nav button {
+  min-width: 0;
+  justify-content: flex-start;
+}
+.customer-store .shop-nav button svg {
+  flex-shrink: 0;
+}
+.customer-store .shop-nav button span {
+  display: block;
+  min-height: 20px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.customer-store > .shop-content {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  scrollbar-gutter: stable;
+}
+
+.customer-language-flag {
+  display: block;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 25px;
+  line-height: 1;
+}
