@@ -1,5 +1,6 @@
 'use client';
 
+import './CustomerStorefront.css';
 import './CustomerCheckout.css';
 import './CustomerFormFields.css';
 import './CustomerHome.css';
