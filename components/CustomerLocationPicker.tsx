@@ -14,12 +14,14 @@ export function CustomerLocationPicker({
   onAddressChange,
   compact = false,
   hideAddressField = false,
+  lookupAddress = true,
 }: {
   value: CustomerLocation | null;
   onChange: (point: CustomerLocation) => void;
   address?: string;
   compact?: boolean;
   hideAddressField?: boolean;
+  lookupAddress?: boolean;
   onAddressChange?: (address: string) => void;
 }) {
   const { t } = useCustomerLanguage();
@@ -32,7 +34,7 @@ export function CustomerLocationPicker({
   }, [onAddressChange]);
   const latitude = value?.lat;
   const longitude = value?.lng;
-  const addressEnabled = Boolean(onAddressChange);
+  const addressEnabled = lookupAddress && Boolean(onAddressChange);
   useEffect(() => {
     if (!addressEnabled || latitude === undefined || longitude === undefined)
       return;

@@ -1,7 +1,7 @@
 'use client';
 
 import './GlobalSettingsModal.css';
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   UserRound,
   Gift,
@@ -31,6 +31,8 @@ export function GlobalSettingsModal() {
     setReportSettings,
     setReportVersion,
     resetReportSettings,
+    customerShopMode,
+    setCustomerShopMode,
     customerProfileVersion,
     setCustomerProfileVersion,
     customerNavVisibility,
@@ -52,6 +54,15 @@ export function GlobalSettingsModal() {
     setEnableNotifications,
   } = useSettings();
 
+  const [reviewLink, setReviewLink] = useState('');
+  const [linkCopied, setLinkCopied] = useState(false);
+  useEffect(() => {
+    if (!isGlobalSettingsOpen) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('shopMode', 'static');
+    setReviewLink(url.toString());
+    setLinkCopied(false);
+  }, [isGlobalSettingsOpen]);
   const sheetRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!isGlobalSettingsOpen) return;
@@ -100,6 +111,13 @@ export function GlobalSettingsModal() {
     icon: typeof UserRound;
     badge?: string;
   }[] = [
+    {
+      id: 'shop-mode',
+      title: 'Customer Shop mode',
+      description: 'Static review or local API',
+      icon: ShoppingCart,
+      badge: customerShopMode === 'static' ? 'DEMO' : 'LOCAL',
+    },
     {
       id: 'customer-profile',
       title: 'Customer profile',
@@ -192,6 +210,8 @@ export function GlobalSettingsModal() {
                   setAutoPromotions(true);
                   setDefaultUom('Case');
                   setEnableNotifications(true);
+                } else if (activeSettingsTab === 'shop-mode') {
+                  setCustomerShopMode('static');
                 } else if (activeSettingsTab === 'device') {
                   setDeviceModel('iphone-16-pro-max');
                   setIsLandscape(false);
@@ -317,6 +337,75 @@ export function GlobalSettingsModal() {
             <h3>{activeCategory.title}</h3>
             <p>{activeCategory.description}</p>
           </div>
+          {activeSettingsTab === 'shop-mode' && (
+            <section className="settings-shop-mode">
+              <div className="report-version-cards-grid">
+                {(['static', 'local'] as const).map((mode) => (
+                  <button
+                    type="button"
+                    key={mode}
+                    className={`report-version-preset-card ${customerShopMode === mode ? 'is-selected' : ''}`}
+                    aria-pressed={customerShopMode === mode}
+                    onClick={() => setCustomerShopMode(mode)}
+                  >
+                    <div className="version-preset-header">
+                      <span className="version-preset-name">
+                        {mode === 'static'
+                          ? 'Static UI Review'
+                          : 'Connected Local'}
+                      </span>
+                      {customerShopMode === mode && (
+                        <CheckCircle2 size={18} aria-label="Selected" />
+                      )}
+                    </div>
+                    <p className="version-preset-desc">
+                      {mode === 'static'
+                        ? 'Explore the shop with sample products, orders and an approved account. No API or web admin needed. Changes stay in this browser session.'
+                        : 'Use real local prototype registrations, approvals and orders. Requires the local API and web admin.'}
+                    </p>
+                  </button>
+                ))}
+              </div>
+              <div className="settings-review-share">
+                <h4>Share a UI review</h4>
+                <p>
+                  Open the review link to go straight to Customer Shop with
+                  sample data.
+                </p>
+                <label htmlFor="static-shop-review-link">Review link</label>
+                <input
+                  id="static-shop-review-link"
+                  readOnly
+                  value={reviewLink}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+                <div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(reviewLink);
+                        setLinkCopied(true);
+                      } catch {
+                        document
+                          .getElementById('static-shop-review-link')
+                          ?.focus();
+                      }
+                    }}
+                  >
+                    {linkCopied ? 'Copied!' : 'Copy review link'}
+                  </button>
+                  <a href={reviewLink} target="_blank" rel="noreferrer">
+                    Open review
+                  </a>
+                </div>
+                <small>
+                  A localhost link only works on your computer. To share with
+                  the team, use the deployed site’s URL with ?shopMode=static.
+                </small>
+              </div>
+            </section>
+          )}
           {activeSettingsTab === 'customer-profile' && (
             <div className="global-settings-section-container">
               <section className="promo-settings-section">

@@ -24,9 +24,6 @@ export function CustomerLogin({
       lang={language}
     >
       <DeviceStatusBar time="9:41" />
-      <header className="shop-header registration-header">
-        <h1>{t('Log in to your account')}</h1>
-      </header>
       <div className="shop-content shop-registration">
         <form
           className="shop-form customer-login-form"
@@ -92,11 +89,11 @@ export function CustomerLogin({
             {busy ? t('Logging in…') : t('Log in')}
           </button>
           <p className="customer-auth-switch">
-            {t('New here?')}{' '}
-            <button type="button" onClick={onRegister}>
+            {t('New here?')}
+          </p>
+            <button type="button" className="shop-secondary customer-login-register" onClick={onRegister}>
               {t('Register')}{' '}
             </button>
-          </p>
         </form>
       </div>
     </div>

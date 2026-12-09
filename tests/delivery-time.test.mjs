@@ -14,11 +14,11 @@ test('malformed, reversed and non-hour delivery windows are rejected', () => {
   }
 });
 
-test('order details display exact times and windows with the correct AM and PM', () => {
-  assert.equal(formatDeliveryTime('16:00'), '4 PM');
-  assert.equal(formatDeliveryTime('16:00-17:00'), '4–5 PM');
-  assert.equal(formatDeliveryTime('11:00-12:00'), '11 AM – 12 PM');
-  assert.equal(formatDeliveryTime('23:00-00:00'), '11 PM – 12 AM');
-  assert.equal(formatDeliveryTime('14:30'), '2:30 PM');
+test('order details display exact times and windows in 24-hour format', () => {
+  assert.equal(formatDeliveryTime('16:00'), '16:00');
+  assert.equal(formatDeliveryTime('16:00-17:00'), '16:00–17:00');
+  assert.equal(formatDeliveryTime('11:00-12:00'), '11:00–12:00');
+  assert.equal(formatDeliveryTime('23:00-00:00'), '23:00–00:00');
+  assert.equal(formatDeliveryTime('14:30'), '14:30');
   assert.equal(formatDeliveryTime('Legacy note'), 'Legacy note');
 });

@@ -227,6 +227,9 @@
 .shop-registration .customer-auth-error { color: #b34d39; text-align: left; font-size: 11px; background: #fff3ef; border: 1px solid #f1d9cf; border-radius: 9px; padding: 10px 12px; }
 .customer-login-form .registration-intro { margin-bottom: 14px; }
 .customer-login-form .shop-registration-brand { margin-bottom: 5px; }
+.customer-login-form .customer-login-register { min-height:48px; padding:12px 14px; border:1px solid #d8cf9e; border-radius:12px; background:#fffdf3; color:#827100; font-size:14px; font-weight:600; }
+.customer-login-form .customer-login-register:hover { background:#f7f1d7; }
+.customer-login-form .customer-login-register:focus-visible { outline:2px solid #b49a00; outline-offset:3px; }
 
 /* Shared location spinner animation. Approval screen styles live with its component. */
 @keyframes approval-refresh { to { transform: rotate(360deg); } }

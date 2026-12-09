@@ -139,6 +139,7 @@ export type GlobalSettingsTab =
   | 'reports'
   | 'navigation'
   | 'customer-profile'
+  | 'shop-mode'
   | 'device';
 
 export interface SettingsContextType {
@@ -157,6 +158,9 @@ export interface SettingsContextType {
   setReportVersion: (version: ReportUiVersion) => void;
   resetReportSettings: () => void;
 
+  customerShopMode: 'local' | 'static';
+  setCustomerShopMode: (mode: 'local' | 'static') => void;
+  shopModeLoaded: boolean;
   customerProfileVersion: 'v1' | 'v2';
   setCustomerProfileVersion: (version: 'v1' | 'v2') => void;
 
@@ -349,6 +353,21 @@ export function SettingsProvider({
   const resetCustomerNavigation = () =>
     setCustomerNavVisibility(DEFAULT_CUSTOMER_NAVIGATION);
 
+  const [customerShopMode, setCustomerShopMode] = useState<'local' | 'static'>('local');
+  const [shopModeLoaded, setShopModeLoaded] = useState(false);
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search).get('shopMode');
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('sfa-customer-shop-mode'); } catch { /* Use URL or host default. */ }
+    const fallback = ['localhost', '127.0.0.1'].includes(window.location.hostname) ? 'local' : 'static';
+    setCustomerShopMode(query === 'static' || query === 'local' ? query : saved === 'static' || saved === 'local' ? saved : fallback);
+    setShopModeLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!shopModeLoaded) return;
+    try { localStorage.setItem('sfa-customer-shop-mode', customerShopMode); } catch { /* Selection works without persistence. */ }
+  }, [customerShopMode, shopModeLoaded]);
+
   const [customerProfileVersion, setCustomerProfileVersion] = useState<'v1' | 'v2'>('v2');
   const [profileVersionLoaded, setProfileVersionLoaded] = useState(false);
   useEffect(() => {
@@ -439,6 +458,9 @@ export function SettingsProvider({
         setReportSettings,
         setReportVersion,
         resetReportSettings,
+        customerShopMode,
+        setCustomerShopMode,
+        shopModeLoaded,
         customerProfileVersion,
         setCustomerProfileVersion,
         customerNavVisibility,

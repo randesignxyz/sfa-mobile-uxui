@@ -159,6 +159,7 @@ function HomeContent() {
   const [versionRestored, setVersionRestored] = useState(false);
   useEffect(() => {
     const timer = window.setTimeout(() => {
+      if (new URLSearchParams(window.location.search).get('shopMode') === 'static') { setAppVersion('customer'); setVersionRestored(true); return; }
       try { if (sessionStorage.getItem('sfa-app-version') === 'customer') setAppVersion('customer'); } catch { /* Storage can be unavailable in private previews. */ }
       setVersionRestored(true);
     }, 0);
@@ -174,6 +175,7 @@ function HomeContent() {
     deviceModel,
     setDeviceModel,
     openGlobalSettings,
+    customerShopMode,
   } = useSettings();
   const [activeNavTab, setActiveNavTab] = useState<NavTab>('Customer');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer>(initialCustomers[0]); // First imported demo customer
@@ -762,8 +764,8 @@ function HomeContent() {
         onMouseDown={appVersion === 'se' ? handleMouseDown : undefined}
         onMouseUp={appVersion === 'se' ? handleMouseUp : undefined}
       >
-        <div style={{ display: appVersion === 'customer' ? 'contents' : 'none' }}><CustomerStorefront active={appVersion === 'customer'} /></div>
-        <div style={{ display: appVersion === 'se' ? 'contents' : 'none' }}>
+        <div style={{ display: appVersion === 'customer' ? 'contents' : 'none' }}><CustomerStorefront key={customerShopMode} active={appVersion === 'customer'} /></div>
+        {versionRestored && (appVersion === 'se' || customerShopMode === 'local') && <div style={{ display: appVersion === 'se' ? 'contents' : 'none' }}>
         {/* If Customer Tab is active, render CustomersScreen */}
         {activeNavTab === 'Customer' ? (
           <CustomersScreen
@@ -1226,7 +1228,7 @@ function HomeContent() {
         <footer className="home-indicator" aria-hidden="true">
           <span />
         </footer>
-        </div>
+        </div>}
         <GlobalSettingsModal />
       </section>
     </main>

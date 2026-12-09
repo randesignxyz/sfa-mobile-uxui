@@ -39,10 +39,10 @@ import {
 import { CustomerApprovalScreen } from './CustomerApprovalScreen';
 import {
   CustomerApiError,
-  customerRequest,
-  loadApprovedProducts,
+  customerRequest as connectedCustomerRequest,
   type LocalCustomer,
 } from '@/lib/customer-api';
+import { staticCustomerRequest } from '@/lib/static-customer-shop';
 import { CustomerLogin } from './CustomerLogin';
 import { CustomerOrders, type CustomerOrder } from './CustomerOrders';
 import { CustomerCheckoutItems } from './CustomerCheckoutItems';
@@ -62,7 +62,8 @@ type View = 'shop' | 'cart' | 'orders' | 'account' | 'checkout' | 'bag';
 type Order = CustomerOrder;
 
 export function CustomerStorefront({ active = true }: { active?: boolean }) {
-  const { customerNavVisibility } = useSettings();
+  const { customerNavVisibility, customerShopMode, shopModeLoaded } = useSettings();
+  const customerRequest = useCallback(<T,>(path: string, method: 'GET' | 'POST' | 'PATCH' = 'GET', body?: unknown) => customerShopMode === 'static' ? staticCustomerRequest<T>(path, method, body) : connectedCustomerRequest<T>(path, method, body), [customerShopMode]);
   const customerLanguage = useCustomerLanguageController();
   const { language, t } = customerLanguage;
   const [authScreen, setAuthScreen] = useState<'login' | 'register'>('login');
@@ -139,7 +140,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
       applyAccount(customer);
       if (customer.status === 'approved') {
         const [{ products, topProductIds }, { orders: savedOrders }] = await Promise.all([
-          loadApprovedProducts(),
+          customerRequest<{ products: ProductItem[]; topProductIds: number[] }>('products'),
           customerRequest<{ orders: Order[] }>('orders'),
         ]);
         if (version !== requestVersion.current) return;
@@ -168,7 +169,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     } finally {
       if (version === requestVersion.current) setAuthBusy(false);
     }
-  }, [applyAccount, setOrders]);
+  }, [applyAccount, setOrders, customerRequest]);
   const logout = async () => {
     requestVersion.current++;
     try {
@@ -345,7 +346,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   };
 
   useEffect(() => {
-    if (!active) return;
+    if (!active || !shopModeLoaded) return;
     const versionRef = requestVersion;
     const initial = window.setTimeout(() => {
       void refreshAccount();
@@ -354,7 +355,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
       window.clearTimeout(initial);
       versionRef.current++;
     };
-  }, [active, refreshAccount]);
+  }, [active, refreshAccount, shopModeLoaded]);
   useEffect(() => {
     if (!active || !account || account.status === 'approved') return;
     const interval = window.setInterval(() => {
@@ -459,6 +460,8 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     deliveryNotes,
     deliveryLocation,
   ]);
+
+  if (!shopModeLoaded) return <div className="customer-store" aria-busy="true"><p>Loading shop…</p></div>;
 
   if (account && account.status !== 'approved') {
     return (
@@ -633,6 +636,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               </label>
               {active && (
                 <CustomerLocationPicker
+                  lookupAddress={customerShopMode !== 'static'}
                   compact
                   value={location}
                   address={address}
@@ -919,6 +923,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               address={address}
               location={location}
               active={active}
+              lookupAddress={customerShopMode !== 'static'}
               orderCount={orders.length}
               cartCount={count}
               onCart={() => setView('bag')}
@@ -1043,9 +1048,13 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                 />
                 {deliveryMapOpen && (
                   <CustomerLocationPicker
+                  lookupAddress={customerShopMode !== 'static'}
                     compact
                     value={deliveryLocation || location}
-                    onChange={setDeliveryLocation}
+                    onChange={(point) => {
+                      setDeliveryLocation(point);
+                      if (customerShopMode === 'static') setDeliveryAddress(`${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`);
+                    }}
                     address={deliveryAddress}
                     onAddressChange={setDeliveryAddress}
                     hideAddressField

@@ -31,6 +31,7 @@ type ProfileDetails = {
 
 type Props = ProfileDetails & {
   active: boolean;
+  lookupAddress?: boolean;
   orderCount: number;
   cartCount: number;
   onCart: () => void;
@@ -46,6 +47,7 @@ export function CustomerProfile({
   address,
   location,
   active,
+  lookupAddress = true,
   orderCount,
   cartCount,
   onCart,
@@ -187,6 +189,7 @@ export function CustomerProfile({
           ) : (
             <>
               <CustomerLocationPicker
+                lookupAddress={lookupAddress}
                 value={draft.location}
                 hideAddressField
                 onAddressChange={(address) =>

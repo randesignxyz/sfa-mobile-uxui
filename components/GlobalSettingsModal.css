@@ -41,3 +41,11 @@
  .settings-category-copy small { display:none; }
  .global-settings-sheet .settings-profile-version-shortcut { padding:8px 10px; }
 }
+.settings-shop-mode { display:flex; flex-direction:column; gap:16px; }
+.settings-review-share { display:flex; flex-direction:column; gap:10px; padding:14px; border:1px solid #e3e6d8; border-radius:12px; background:white; }
+.settings-review-share h4 { margin:0; color:#434c36; font-size:14px; }
+.settings-review-share p,.settings-review-share small { margin:0; font-size:11px; color:#858b77; line-height:1.6; }
+.settings-review-share label { font-size:12px; color:#636c54; }
+.settings-review-share input { width:100%; min-width:0; min-height:40px; padding:8px; border:1px solid #dfe3d4; border-radius:8px; font-size:12px; box-sizing:border-box; }
+.settings-review-share > div { display:flex; gap:8px; flex-wrap:wrap; }
+.settings-review-share button,.settings-review-share a { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 12px; border:1px solid #d8ce98; border-radius:8px; color:#837116; background:#fffdf0; font-size:12px; text-decoration:none; }
