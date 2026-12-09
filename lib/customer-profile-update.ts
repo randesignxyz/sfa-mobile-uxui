@@ -75,6 +75,8 @@ export function buildProfileCorrections(
 
 export function profileCorrectionLabel(key: string) {
   if (key.startsWith('addressPhoto:')) return 'Address photo';
+  const addressLabels: Record<string, string> = { addressLabel: 'Address name', addressProvince: 'Province', addressDistrict: 'District', addressCommune: 'Commune', addressVillage: 'Village', addressHouse: 'Home number', addressStreetNo: 'Street number', addressStreetName: 'Street name' };
+  if (addressLabels[key]) return addressLabels[key];
   const legacyLabels: Record<string, string> = {
     image: 'Profile photo',
     latitude: 'Latitude',

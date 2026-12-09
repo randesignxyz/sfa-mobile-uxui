@@ -1,7 +1,13 @@
 import { formatMapAddress } from '@/lib/format-address';
 
 export const runtime = 'nodejs';
-const cache = new Map<string, { address: string; expires: number }>();
+const cache = new Map<
+  string,
+  {
+    result: { address: string; details: Record<string, string> };
+    expires: number;
+  }
+>();
 let queue = Promise.resolve();
 let lastRequest = 0;
 
@@ -34,7 +40,7 @@ export async function POST(request: Request) {
   const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
   const lookup = async () => {
     const found = cache.get(key);
-    if (found && found.expires > Date.now()) return found.address;
+    if (found && found.expires > Date.now()) return found.result;
     const delay = Math.max(0, lastRequest + 1100 - Date.now());
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     lastRequest = Date.now();
@@ -58,11 +64,27 @@ export async function POST(request: Request) {
     const data = (await response.json()) as {
       features?: { properties?: Record<string, unknown> }[];
     };
-    const address = formatMapAddress(data.features?.[0]?.properties || {});
+    const properties = data.features?.[0]?.properties || {};
+    const address = formatMapAddress(properties);
     if (!address) throw new Error('No address found near this pin.');
     if (cache.size >= 100) cache.delete(cache.keys().next().value!);
-    cache.set(key, { address, expires: Date.now() + 3600000 });
-    return address;
+    const value = (name: string) =>
+      typeof properties[name] === 'string' ? properties[name].trim() : '';
+    const street = value('street');
+    const result = {
+      address,
+      details: {
+        province: value('state') || value('city'),
+        district: value('county') || value('district'),
+        commune: value('locality') || value('suburb'),
+        village: value('village') || value('hamlet'),
+        house: value('housenumber'),
+        streetNo: /^\d+[A-Za-z]?$/.test(street) ? street : '',
+        streetName: /^\d+[A-Za-z]?$/.test(street) ? '' : street,
+      },
+    };
+    cache.set(key, { result, expires: Date.now() + 3600000 });
+    return result;
   };
   const task = queue.then(lookup);
   queue = task.then(
@@ -70,10 +92,9 @@ export async function POST(request: Request) {
     () => {},
   );
   try {
-    return Response.json(
-      { address: await task },
-      { headers: { 'Cache-Control': 'no-store' } },
-    );
+    return Response.json(await task, {
+      headers: { 'Cache-Control': 'no-store' },
+    });
   } catch {
     return Response.json(
       { error: 'Could not find an address. Please enter it below.' },

@@ -22,7 +22,7 @@ export async function authenticatedAdminApi(path) {
     return adminApi(path);
   }
 }
-const labels = { image: 'Profile photo', address: 'Shipping address', latitude: 'Latitude', longitude: 'Longitude', phone: 'Phone', ownerEnglish: 'Owner name (English)', ownerKhmer: 'Owner name (Khmer)' };
+const labels = { addressLabel: 'Address name', addressProvince: 'Province', addressDistrict: 'District', addressCommune: 'Commune', addressVillage: 'Village', addressHouse: 'Home number', addressStreetNo: 'Street number', addressStreetName: 'Street name', image: 'Profile photo', address: 'Shipping address', latitude: 'Latitude', longitude: 'Longitude', phone: 'Phone', ownerEnglish: 'Owner name (English)', ownerKhmer: 'Owner name (Khmer)' };
 const date = value => new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' });
 export default function ProfileUpdates() {
   const { message } = App.useApp();

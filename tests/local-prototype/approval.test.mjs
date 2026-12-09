@@ -609,3 +609,26 @@ test('billing and shipping address photos are independent and applied only after
   assert.equal(approved.data.customer.shippingAddresses[0].image, shippingImage);
   assert.equal(approved.data.customer.image, account.image);
 });
+
+test('structured shipping address edits apply only to the chosen address after approval', async t => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers.find(c => c.shippingAddresses.length > 1);
+  const target = account.shippingAddresses[1];
+  const changes = { address: 'No 12, Street 20, Review Village, Review Commune, Review District, Review Province', addressLabel: 'New delivery entrance', addressProvince: 'Review Province', addressDistrict: 'Review District', addressCommune: 'Review Commune', addressVillage: 'Review Village', addressHouse: '12', addressStreetNo: '20', addressStreetName: '' };
+  const result = await request('/api/se/profile-updates', 'POST', { customerId: account.id, shippingAddressId: target.id, changes, reason: 'Verify the new delivery entrance' });
+  assert.equal(result.status, 201);
+  assert.equal(result.data.request.previous.addressLabel, target.label);
+  const before = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.equal(before.shippingAddresses[1].label, target.label);
+  const cookie = await admin();
+  const approved = await request(`/api/admin/profile-updates/${result.data.request.id}/review`, 'POST', { status: 'approved' }, cookie);
+  assert.equal(approved.status, 200);
+  const saved = approved.data.customer.shippingAddresses[1];
+  assert.equal(saved.label, changes.addressLabel);
+  assert.equal(saved.province, changes.addressProvince);
+  assert.equal(saved.area, changes.addressDistrict);
+  assert.equal(saved.commune, changes.addressCommune);
+  assert.equal(saved.sourceFields['House No'], '12');
+  assert.equal(saved.sourceFields['Street No'], '20');
+  assert.deepEqual(approved.data.customer.shippingAddresses[0], account.shippingAddresses[0]);
+});

@@ -1,11 +1,16 @@
 'use client';
 
 import { useId, useState } from 'react';
+import {
+  addressRequestKeys,
+  buildAddressDetailCorrections,
+} from '@/lib/shipping-address-details.mjs';
 import { customerRequest } from '@/lib/customer-api';
 import {
   ArrowLeft,
   ChevronRight,
   Clock3,
+  Check,
   MapPin,
   Phone,
   UserRound,
@@ -31,12 +36,27 @@ export type { ProfileUpdateRequest } from '@/lib/customer-profile-update';
 export type ProfileCorrectionDraft = {
   image?: string;
   addressPhotos?: Record<string, string>;
+  addressDetails?: Record<string, string>;
   values: CorrectionValues;
   location: CorrectionLocation;
   addressId: string;
   reason: string;
 };
 export const profileRequestKey = 'sfa-se-profile-update-requests';
+const reviewAddressText = (address: string) =>
+  /^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(address.trim())
+    ? 'Map pin selected'
+    : address || 'Not provided';
+const reviewCoordinateText = (
+  lat: string | undefined,
+  lng: string | undefined,
+) =>
+  lat?.trim() &&
+  lng?.trim() &&
+  Number.isFinite(Number(lat)) &&
+  Number.isFinite(Number(lng))
+    ? `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`
+    : 'Not recorded';
 const correctionIcons = {
   phone: Phone,
   ownerEnglish: UserRound,
@@ -120,9 +140,12 @@ export function CustomerProfileUpdate({
   if (selected.includes('address') && !selected.includes('location')) {
     selected.push('location');
   }
+  if (selected.includes('location') && !selected.includes('address'))
+    selected.push('address');
   const [reason, setReason] = useState(draft?.reason || '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [addressLookupBusy, setAddressLookupBusy] = useState(false);
   const proposed = buildProfileCorrections(
     selected,
     current,
@@ -144,6 +167,14 @@ export function CustomerProfileUpdate({
       proposed.previous[`addressPhoto:${id}`] = address.image || '';
     }
   }
+  if (draft?.addressDetails) {
+    const detailChanges = buildAddressDetailCorrections(
+      targetAddress,
+      draft.addressDetails,
+    );
+    Object.assign(proposed.changes, detailChanges.changes);
+    Object.assign(proposed.previous, detailChanges.previous);
+  }
   const [reviewed, setReviewed] = useState<ReturnType<
     typeof buildProfileCorrections
   > | null>(startInReview ? proposed : null);
@@ -152,13 +183,16 @@ export function CustomerProfileUpdate({
   const count = Object.keys(changes).length;
   const editsAddress =
     selected.includes('address') || selected.includes('location');
-  const hasAddressChanges = 'address' in changes || 'latitude' in changes;
+  const hasAddressChanges =
+    'address' in changes ||
+    'latitude' in changes ||
+    addressRequestKeys.some((key) => key in changes);
   const changeValue = (key: keyof CorrectionValues, value: string) => {
     setValues((draft) => ({ ...draft, [key]: value }));
     setError('');
   };
   const submit = async () => {
-    if (pending || saving || !reviewed) return;
+    if (pending || saving || addressLookupBusy || !reviewed) return;
     setError('');
     if (hasAddressChanges && !location) {
       setError('Select a corrected map location.');
@@ -204,26 +238,26 @@ export function CustomerProfileUpdate({
 
   return (
     <section
-      className={`se-correction-screen ${isModal ? 'se-correction-modal' : 'prospect-detail-screen'}`}
+      className={`se-correction-screen ${isModal ? 'se-correction-modal' : 'prospect-detail-screen'} ${reviewed || pending ? 'is-review' : ''}`}
     >
       {isModal ? (
         <header className="se-correction-modal-header">
-          <span className="se-correction-modal-symbol" aria-hidden="true">
-            {initialField === 'phone' ? (
+          {initialField === 'phone' && (
+            <span className="se-correction-modal-symbol" aria-hidden="true">
               <Phone size={26} />
-            ) : (
-              <UserRound size={26} />
-            )}
-          </span>
-          <h2>
-            {pending
-              ? 'Update request'
-              : reviewed
-                ? 'Review update'
-                : initialFields
-                  ? 'Edit profile details'
-                  : `Edit ${profileCorrectionLabel(initialField || '').toLowerCase()}`}
-          </h2>
+            </span>
+          )}
+          {(initialField !== 'ownerEnglish' || pending || reviewed) && (
+            <h2>
+              {pending
+                ? 'Update request'
+                : reviewed
+                  ? 'Review update'
+                  : initialFields
+                    ? 'Edit profile details'
+                    : `Edit ${profileCorrectionLabel(initialField || '').toLowerCase()}`}
+            </h2>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -261,6 +295,7 @@ export function CustomerProfileUpdate({
         className="se-profile-update"
         onSubmit={(event) => {
           event.preventDefault();
+          if (addressLookupBusy) return;
           if (reviewed) {
             void submit();
             return;
@@ -277,6 +312,7 @@ export function CustomerProfileUpdate({
               reason,
               image: draft?.image,
               addressPhotos: draft?.addressPhotos,
+              addressDetails: draft?.addressDetails,
             });
             return;
           }
@@ -290,29 +326,51 @@ export function CustomerProfileUpdate({
       >
         <div className="se-correction-body">
           {!pending && !onSaveDraft && (
-            <ol
-              className="se-correction-steps"
-              aria-label="Update request steps"
+            <section
+              className="se-correction-progress"
+              aria-label="Request progress"
             >
-              <li
-                aria-current={!reviewed ? 'step' : undefined}
-                className={!reviewed ? 'is-active' : 'is-complete'}
+              <div className="se-correction-progress-heading">
+                <strong>
+                  {reviewed ? 'Review your changes' : 'Update your details'}
+                </strong>
+                <span>Step {reviewed ? 2 : 1} of 2</span>
+              </div>
+              <div
+                className="se-correction-progress-track"
+                role="progressbar"
+                aria-label="Update request progress"
+                aria-valuemin={0}
+                aria-valuemax={2}
+                aria-valuenow={reviewed ? 2 : 1}
+                aria-valuetext={
+                  reviewed ? 'Step 2 of 2: Review' : 'Step 1 of 2: Edit details'
+                }
               >
-                <span>1</span>Edit details
-              </li>
-              <li
-                aria-current={reviewed ? 'step' : undefined}
-                className={reviewed ? 'is-active' : ''}
+                <span className="is-filled" />
+                <span className={reviewed ? 'is-filled' : ''} />
+              </div>
+              <ol
+                className="se-correction-steps"
+                aria-label="Update request steps"
               >
-                <span>2</span>Review
-              </li>
-            </ol>
-          )}
-          {reviewed && !pending && (
-            <p className="se-correction-review-intro" role="status">
-              Review your changes and reason before submitting for admin
-              verification.
-            </p>
+                <li
+                  aria-current={!reviewed ? 'step' : undefined}
+                  className={!reviewed ? 'is-active' : 'is-complete'}
+                >
+                  <span>
+                    {reviewed ? <Check size={13} aria-hidden="true" /> : '1'}
+                  </span>
+                  Edit details
+                </li>
+                <li
+                  aria-current={reviewed ? 'step' : undefined}
+                  className={reviewed ? 'is-active' : ''}
+                >
+                  <span>2</span>Review
+                </li>
+              </ol>
+            </section>
           )}
           {pending && (
             <div className="se-correction-pending">
@@ -332,60 +390,143 @@ export function CustomerProfileUpdate({
 
           {pending || reviewed ? (
             <>
-              {(pending?.shippingAddressLabel || hasAddressChanges) && (
-                <div className="se-correction-address-context">
-                  <MapPin size={16} aria-hidden="true" />
-                  <span>
-                    {pending?.shippingAddressLabel ||
-                      targetAddress?.label ||
-                      current.address}
-                  </span>
-                </div>
-              )}
               <div className="se-correction-review-list">
-                {Object.entries(changes).map(([key, value]) => (
-                  <section className="se-correction-review-item" key={key}>
-                    <h3>{profileCorrectionLabel(key)}</h3>
+                {Object.entries(changes)
+                  .filter(
+                    ([key]) =>
+                      ![
+                        'address',
+                        'latitude',
+                        'longitude',
+                        ...addressRequestKeys,
+                      ].includes(key),
+                  )
+                  .map(([key, value]) => (
+                    <section
+                      className={`se-correction-review-item ${key === 'ownerEnglish' || key === 'ownerKhmer' ? 'is-owner-comparison' : ''}`}
+                      key={key}
+                    >
+                      <h3>{profileCorrectionLabel(key)}</h3>
+                      <div>
+                        <span className="se-correction-before">
+                          <small>Current value</small>
+                          {(key === 'image' ||
+                            key.startsWith('addressPhoto:')) &&
+                          previous[key] ? (
+                            <img
+                              src={previous[key]}
+                              alt="Current profile"
+                              className="se-photo-review"
+                            />
+                          ) : (
+                            previous[key] || 'Not provided'
+                          )}
+                        </span>
+                        <ChevronRight size={16} aria-hidden="true" />
+                        <span className="se-correction-after">
+                          <small>New value</small>
+                          {(key === 'image' ||
+                            key.startsWith('addressPhoto:')) &&
+                          value ? (
+                            <img
+                              src={value}
+                              alt="Requested profile"
+                              className="se-photo-review"
+                            />
+                          ) : (
+                            value || 'Not provided'
+                          )}
+                        </span>
+                      </div>
+                    </section>
+                  ))}
+                {hasAddressChanges && (
+                  <section className="se-correction-review-item se-address-review">
+                    <h3>
+                      <MapPin size={16} aria-hidden="true" />
+                      Shipping address
+                    </h3>
+                    {(pending?.shippingAddressLabel ||
+                      targetAddress?.label) && (
+                      <p className="se-address-review-label">
+                        {pending?.shippingAddressLabel || targetAddress?.label}
+                      </p>
+                    )}
                     <div>
                       <span className="se-correction-before">
-                        <small>Current</small>
-                        {(key === 'image' || key.startsWith('addressPhoto:')) &&
-                        previous[key] ? (
-                          <img
-                            src={previous[key]}
-                            alt="Current profile"
-                            className="se-photo-review"
-                          />
-                        ) : (
-                          previous[key] || 'Not provided'
-                        )}
+                        <small>Current address</small>
+                        {reviewAddressText(previous.address ?? current.address)}
                       </span>
-                      <ChevronRight size={16} aria-hidden="true" />
                       <span className="se-correction-after">
-                        <small>Requested</small>
-                        {(key === 'image' || key.startsWith('addressPhoto:')) &&
-                        value ? (
-                          <img
-                            src={value}
-                            alt="Requested profile"
-                            className="se-photo-review"
-                          />
-                        ) : (
-                          value || 'Not provided'
+                        <small>New address</small>
+                        {reviewAddressText(
+                          changes.address ??
+                            previous.address ??
+                            current.address,
                         )}
                       </span>
                     </div>
+                    {addressRequestKeys.some((key) => key in changes) && (
+                      <details className="se-address-review-coordinates">
+                        <summary>Address details</summary>
+                        <dl>
+                          {addressRequestKeys
+                            .filter((key) => key in changes)
+                            .map((key) => (
+                              <div key={key}>
+                                <dt>{profileCorrectionLabel(key)}</dt>
+                                <dd>
+                                  {previous[key] || 'Not provided'} →{' '}
+                                  {changes[key] || 'Not provided'}
+                                </dd>
+                              </div>
+                            ))}
+                        </dl>
+                      </details>
+                    )}
+                    {'latitude' in changes && (
+                      <details className="se-address-review-coordinates">
+                        <summary>Map coordinates</summary>
+                        <dl>
+                          <div>
+                            <dt>Current pin</dt>
+                            <dd>
+                              {reviewCoordinateText(
+                                previous.latitude,
+                                previous.longitude,
+                              )}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt>New pin</dt>
+                            <dd>
+                              {reviewCoordinateText(
+                                changes.latitude,
+                                changes.longitude,
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
+                      </details>
+                    )}
                   </section>
-                ))}
+                )}
               </div>
               <section className="se-correction-reason-card">
-                <h3>Reason for update</h3>
+                <label
+                  className="se-correction-reason-heading"
+                  htmlFor={`${formId}-review-reason`}
+                >
+                  Reason for update
+                  {collectReasonOnReview && !pending && <span>Required</span>}
+                </label>
                 {collectReasonOnReview && !pending ? (
                   <textarea
+                    id={`${formId}-review-reason`}
                     required
                     maxLength={1000}
                     value={reason}
-                    placeholder="Reason for these corrections"
+                    placeholder="Why are these details changing?"
                     onChange={(event) => {
                       setReason(event.target.value);
                       setError('');
@@ -434,7 +575,8 @@ export function CustomerProfileUpdate({
                 {availableFields
                   .filter(
                     ({ id }) =>
-                      id !== 'location' || !selected.includes('address'),
+                      id !== 'location' ||
+                      !availableFields.some((field) => field.id === 'address'),
                   )
                   .map(({ id, label }) => {
                     const Icon = correctionIcons[id];
@@ -447,6 +589,12 @@ export function CustomerProfileUpdate({
                           className="se-correction-editor"
                           id={`${formId}-${id}`}
                         >
+                          {id !== 'location' && (
+                            <div className="se-correction-current-value">
+                              <small>Current value</small>
+                              <p>{current[id] || 'Not provided'}</p>
+                            </div>
+                          )}
                           {id === 'location' || id === 'address' ? (
                             <>
                               <h2 className="se-correction-field-label">
@@ -457,15 +605,15 @@ export function CustomerProfileUpdate({
                                 compact
                                 hideAddressField
                                 value={location}
-                                onAddressChange={
-                                  id === 'address'
-                                    ? (address) =>
-                                        changeValue('address', address)
-                                    : undefined
+                                address={values.address}
+                                showResolvedAddress
+                                onAddressLookupChange={setAddressLookupBusy}
+                                onAddressChange={(address) =>
+                                  changeValue('address', address)
                                 }
                                 onChange={(point) => {
                                   setLocation(point);
-                                  if (id === 'address') {
+                                  if (id === 'address' || id === 'location') {
                                     changeValue(
                                       'address',
                                       `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`,
@@ -479,7 +627,7 @@ export function CustomerProfileUpdate({
                             <label>
                               <span className="se-correction-field-label">
                                 <Icon size={16} aria-hidden="true" />
-                                {label}
+                                New {label.toLowerCase()}
                               </span>
                               {id === 'phone' ? (
                                 <PhoneNumberInput
@@ -601,16 +749,20 @@ export function CustomerProfileUpdate({
                 size="lg"
                 className="se-correction-primary"
                 disabled={
-                  saving || (!onSaveDraft && (!count || !reason.trim()))
+                  saving ||
+                  addressLookupBusy ||
+                  (!onSaveDraft && (!count || !reason.trim()))
                 }
               >
-                {saving
-                  ? 'Submitting…'
-                  : reviewed
-                    ? 'Submit request'
-                    : onSaveDraft
-                      ? 'Save edit'
-                      : 'Review changes'}
+                {addressLookupBusy
+                  ? 'Finding address…'
+                  : saving
+                    ? 'Submitting…'
+                    : reviewed
+                      ? 'Submit request'
+                      : onSaveDraft
+                        ? 'Save edit'
+                        : 'Review changes'}
               </Button>
             </>
           )}

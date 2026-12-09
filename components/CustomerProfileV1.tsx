@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import Image from 'next/image';
+import { CustomerAddressEditor } from './CustomerAddressEditor';
+import {
+  addressRequestKeys,
+  buildAddressDetailCorrections,
+} from '@/lib/shipping-address-details.mjs';
 import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
@@ -26,6 +31,7 @@ import {
   type CorrectionField,
 } from '@/lib/customer-profile-update';
 import type { Customer } from './CustomersScreen';
+import { profileCorrectionLabel } from '@/lib/customer-profile-update';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import { customerRequest } from '@/lib/customer-api';
 import './CustomerProfileV1.css';
@@ -40,6 +46,7 @@ export function CustomerProfileV1({
 }: ComponentProps<typeof CustomerProfileV2>) {
   const [customer, setCustomer] = useState<Customer>(suppliedCustomer);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [dismissedReview, setDismissedReview] = useState('');
   const photoInput = useRef<HTMLInputElement>(null);
   const photoTarget = useRef<string | undefined>(undefined);
   const [photoError, setPhotoError] = useState('');
@@ -88,6 +95,7 @@ export function CustomerProfileV1({
         addressId: current?.addressId || address?.id || '',
         reason: current?.reason || '',
         image: targetId ? current?.image : image,
+        addressDetails: current?.addressDetails,
         addressPhotos: targetId
           ? { ...current?.addressPhotos, [targetId]: image }
           : current?.addressPhotos,
@@ -126,6 +134,9 @@ export function CustomerProfileV1({
   const pendingRequests = updates.filter(
     (request): request is ProfileUpdateRequest => request.status === 'pending',
   );
+  const latestReview = updates.find(
+    (request) => request.status === 'approved' || request.status === 'rejected',
+  );
   const editFieldButton = (
     field: CorrectionField,
     label: string,
@@ -141,7 +152,7 @@ export function CustomerProfileV1({
       pendingRequests.some((request) =>
         field === 'address'
           ? request.shippingAddressId === addressId &&
-            ['address', 'latitude', 'longitude'].some(
+            ['address', 'latitude', 'longitude', ...addressRequestKeys].some(
               (key) => key in request.changes,
             )
           : field in request.changes,
@@ -216,7 +227,7 @@ export function CustomerProfileV1({
   const shipping = customer.shippingAddresses || [];
   const defaultAddress = shipping.find((a) => a.isDefault) || shipping[0];
   const rows = [
-    ['Owner Name', customer.ownerEnglish || customer.name],
+    ['Owner Name', customer.ownerEnglish],
     ['Owner Name (Khmer)', customer.ownerKhmer],
     ['Phone Number', customer.phone],
     ['Customer Type', customer.type],
@@ -269,6 +280,11 @@ export function CustomerProfileV1({
         draft.location,
       ).changes
     : {};
+  if (draft?.addressDetails)
+    Object.assign(
+      stagedChanges,
+      buildAddressDetailCorrections(draftAddress, draft.addressDetails).changes,
+    );
   if (draft?.image && draft.image !== customer.image)
     stagedChanges.image = draft.image;
   for (const [id, image] of Object.entries(draft?.addressPhotos || {})) {
@@ -287,6 +303,100 @@ export function CustomerProfileV1({
     setReviewing(false);
     setEditing(false);
   };
+  if (historyOpen)
+    return (
+      <section
+        className="se-profile-v1 se-v1-requests-page"
+        aria-label="Profile update requests"
+      >
+        <header className="se-profile-v1-header">
+          <DeviceStatusBar time="5:10" />
+          <div className="se-profile-v1-titlebar">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Back to customer profile"
+              onClick={() => setHistoryOpen(false)}
+            >
+              <ArrowLeft size={24} />
+            </Button>
+            <h1>Update requests</h1>
+            <span className="se-v1-title-spacer" aria-hidden="true" />
+          </div>
+        </header>
+        <div className="se-profile-v1-body se-v1-requests-body">
+          {error && <p role="alert">{error}</p>}
+          {!updates.length && !error && <p>No update requests yet.</p>}
+          {updates.map((update) => (
+            <article className="se-v1-request-card" key={update.id}>
+              <header>
+                <strong>Profile update</strong>
+                <span className={`se-v1-request-status is-${update.status}`}>
+                  {update.status === 'pending'
+                    ? 'Pending verification'
+                    : update.status === 'approved'
+                      ? 'Approved'
+                      : 'Rejected'}
+                </span>
+              </header>
+              <div className="se-v1-request-changes">
+                {Object.entries(update.changes)
+                  .filter(([key]) => key !== 'latitude' && key !== 'longitude')
+                  .map(([key, value]) => (
+                    <div key={key}>
+                      <small>{profileCorrectionLabel(key)}</small>
+                      {key === 'image' || key.startsWith('addressPhoto:') ? (
+                        <img
+                          src={value}
+                          alt="Requested photo"
+                          width={48}
+                          height={48}
+                        />
+                      ) : (
+                        <div className="se-v1-request-comparison">
+                          <span>
+                            <small>Current value</small>
+                            {update.previous[key] || 'Not provided'}
+                          </span>
+                          <span>
+                            <small>Requested value</small>
+                            {value || 'Not provided'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                {'latitude' in update.changes && (
+                  <div>
+                    <small>Map pin</small>
+                    <span>
+                      {Number(update.changes.latitude).toFixed(6)},{' '}
+                      {Number(update.changes.longitude).toFixed(6)}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <small>
+                {new Date(update.createdAt).toLocaleString('en-GB', {
+                  timeZone: 'Asia/Phnom_Penh',
+                })}
+              </small>
+              <div className="se-v1-request-reason">
+                <strong>Reason for update</strong>
+                <p>{update.reason}</p>
+              </div>
+              {update.reviewReason && (
+                <div className="se-v1-request-reason">
+                  <strong>Admin response</strong>
+                  <p>{update.reviewReason}</p>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+      </section>
+    );
+
   if (reviewing && draft)
     return (
       <CustomerProfileUpdate
@@ -303,16 +413,30 @@ export function CustomerProfileV1({
         onSubmitted={submitted}
       />
     );
+  if (editTarget?.field === 'address')
+    return (
+      <CustomerAddressEditor
+        customer={customer}
+        addressId={editTarget.addressId}
+        draft={draft}
+        onBack={() => setEditTarget(null)}
+        onSave={(saved) => {
+          setDraft(saved);
+          setStagedFields((current) =>
+            current.includes('address') ? current : [...current, 'address'],
+          );
+          setEditTarget(null);
+        }}
+      />
+    );
   const fieldEditor = editTarget ? (
     <CustomerProfileUpdate
       key={`${editTarget.field}-${editTarget.addressId || ''}`}
-      isModal={
-        editTarget.field !== 'address' && editTarget.field !== 'location'
-      }
+      isModal={editTarget.field !== 'location'}
       customer={customer}
       draft={
         draft &&
-        editTarget.field === 'address' &&
+        editTarget.field === 'location' &&
         editTarget.addressId !== draft.addressId
           ? {
               ...draft,
@@ -346,8 +470,7 @@ export function CustomerProfileV1({
       onSubmitted={submitted}
     />
   ) : null;
-  if (editTarget?.field === 'address' || editTarget?.field === 'location')
-    return fieldEditor;
+  if (editTarget?.field === 'location') return fieldEditor;
 
   return (
     <section className="se-profile-v1" aria-label="Customer profile version 1">
@@ -386,6 +509,56 @@ export function CustomerProfileV1({
         </div>
       </header>
       <div className="se-profile-v1-body">
+        {pendingRequests.length > 0 ? (
+          <section className="se-v1-request-notice" role="status">
+            <Clock3 size={20} aria-hidden="true" />
+            <div>
+              <strong>Update pending</strong>
+              <p>
+                {pendingRequests.length === 1
+                  ? 'Your update request is awaiting admin verification.'
+                  : `${pendingRequests.length} update requests are awaiting admin verification.`}
+              </p>
+              <Button variant="link" onClick={() => setHistoryOpen(true)}>
+                View request
+              </Button>
+            </div>
+          </section>
+        ) : (
+          latestReview &&
+          latestReview.id !== dismissedReview && (
+            <section
+              className={`se-v1-request-notice is-${latestReview.status}`}
+              role="status"
+            >
+              <div>
+                <strong>
+                  {latestReview.status === 'approved'
+                    ? 'Profile updated'
+                    : 'Update request rejected'}
+                </strong>
+                <p>
+                  {latestReview.status === 'approved'
+                    ? 'Your verified changes have been applied.'
+                    : latestReview.reviewReason ||
+                      'Open update history for details.'}
+                </p>
+                <Button variant="link" onClick={() => setHistoryOpen(true)}>
+                  View details
+                </Button>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Dismiss update notice"
+                onClick={() => setDismissedReview(latestReview.id)}
+              >
+                <X size={16} />
+              </Button>
+            </section>
+          )
+        )}
+
         <h2>General Information</h2>
         <section className="se-profile-v1-information">
           <div className="se-profile-v1-identity">
@@ -472,6 +645,19 @@ export function CustomerProfileV1({
                           draft.addressId === defaultAddress?.id
                         ? draft.values.address
                         : originalValue;
+              const pendingKey =
+                label === 'Owner Name'
+                  ? 'ownerEnglish'
+                  : label === 'Owner Name (Khmer)'
+                    ? 'ownerKhmer'
+                    : label === 'Phone Number'
+                      ? 'phone'
+                      : null;
+              const fieldPending =
+                pendingKey &&
+                pendingRequests.some(
+                  (request) => pendingKey in request.changes,
+                );
               return (
                 <div key={label} className="se-profile-v1-row">
                   <dt>{label}</dt>
@@ -488,6 +674,11 @@ export function CustomerProfileV1({
                         <a href={`tel:${value.replace(/\s/g, '')}`}>{value}</a>
                       ) : (
                         value || 'Not provided'
+                      )}
+                      {fieldPending && (
+                        <small className="se-v1-pending-label">
+                          Update pending
+                        </small>
                       )}
                     </span>
                     {label === 'Owner Name'
@@ -542,6 +733,21 @@ export function CustomerProfileV1({
                     {address.kind}
                   </span>
                 </div>
+                {pendingRequests.some(
+                  (request) =>
+                    request.shippingAddressId === address.id &&
+                    [
+                      'address',
+                      'latitude',
+                      'longitude',
+                      ...addressRequestKeys,
+                    ].some((key) => key in request.changes),
+                ) && (
+                  <p className="se-v1-address-pending">
+                    <Clock3 size={13} aria-hidden="true" />
+                    Address update pending
+                  </p>
+                )}
                 <div className="se-v1-address-value">
                   {address.address ? (
                     <a
@@ -591,46 +797,6 @@ export function CustomerProfileV1({
         >
           {fieldEditor}
         </dialog>
-      )}
-      {historyOpen && (
-        <div
-          className="se-profile-v1-history-backdrop"
-          onClick={() => setHistoryOpen(false)}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-label="Update history"
-            className="se-profile-v1-history"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <header>
-              <h2>Update history</h2>
-              <Button
-                variant="ghost"
-                type="button"
-                aria-label="Close update history"
-                onClick={() => setHistoryOpen(false)}
-              >
-                <X size={22} />
-              </Button>
-            </header>
-            {error && <p role="alert">{error}</p>}
-            {!updates.length && !error && <p>No update requests yet.</p>}
-            {updates.map((update) => (
-              <article key={update.id}>
-                <strong>{update.status}</strong>
-                <p>{update.reason}</p>
-                <small>
-                  {new Date(update.createdAt).toLocaleString('en-GB', {
-                    timeZone: 'Asia/Phnom_Penh',
-                  })}
-                </small>
-                {update.reviewReason && <p>{update.reviewReason}</p>}
-              </article>
-            ))}
-          </section>
-        </div>
       )}
     </section>
   );

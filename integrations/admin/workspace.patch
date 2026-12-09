@@ -1,5 +1,5 @@
 diff --git a/src/Customers.jsx b/src/Customers.jsx
-index 6452031..83bfb7f 100644
+index 6452031..4d06ba7 100644
 --- a/src/Customers.jsx
 +++ b/src/Customers.jsx
 @@ -6,16 +6,17 @@ import StatusBadge from './components/StatusBadge';
@@ -53,8 +53,8 @@ index 6452031..83bfb7f 100644
 +    if(!updated)return customer;
 +    return {...customer,image:updated.image,photoIsDemo:updated.photoIsDemo,phone:updated.phone,addresses:customer.addresses.map(address=>{
 +     const shipping=updated.shippingAddresses?.find(a=>a.id===address.id);
-+     return {...address,latitude:shipping?.coordinates?.lat??address.latitude,longitude:shipping?.coordinates?.lng??address.longitude,
-+      fields:{...address.fields,'Phone1':updated.phone,'Owner Name':updated.ownerEnglish,'Owner Name (KH)':updated.ownerKhmer,
++     return {...address,label:shipping?.label??address.label,province:shipping?.province??address.province,latitude:shipping?.coordinates?.lat??address.latitude,longitude:shipping?.coordinates?.lng??address.longitude,
++      fields:{...address.fields,...(shipping?.sourceFields||{}),'Phone1':updated.phone,'Owner Name':updated.ownerEnglish,'Owner Name (KH)':updated.ownerKhmer,
 +       ...(shipping?{'Full address':shipping.address,'Mapping Coordinate':shipping.coordinates?`${shipping.coordinates.lat}, ${shipping.coordinates.lng}`:address.fields['Mapping Coordinate']}: {})}};
 +    })};
 +   }));

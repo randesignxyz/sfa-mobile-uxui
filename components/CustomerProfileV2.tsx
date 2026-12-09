@@ -2,8 +2,9 @@
 
 import { Button } from '@/components/ui/button';
 import './ProspectDetailScreen.css';
-import { CustomerProfileUpdate, profileRequestKey, type ProfileUpdateRequest } from './CustomerProfileUpdate';
+import { CustomerProfileUpdate, profileRequestKey, type ProfileUpdateRequest, type ProfileCorrectionDraft } from './CustomerProfileUpdate';
 import Image from 'next/image';
+import { CustomerAddressEditor } from './CustomerAddressEditor';
 import { customerRequest } from '@/lib/customer-api';
 import { SE_PROFILE_CORRECTIONS, profileCorrectionLabel, type CorrectionField } from '@/lib/customer-profile-update';
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +27,7 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
   onAttachmentsChange: (attachments: ProspectAttachment[]) => void;
 }) {
   const [customer, setCustomer] = useState(suppliedCustomer);
+  const [addressDraft, setAddressDraft] = useState<ProfileCorrectionDraft | undefined>();
   const [requestError, setRequestError] = useState('');
   const [profileTab, setProfileTab] = useState<'overview' | 'addresses' | 'photos' | 'attachments'>('overview');
   const tabButtons = useRef<Array<HTMLButtonElement | null>>([]);
@@ -33,7 +35,7 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
   const [pickedFields, setPickedFields] = useState<CorrectionField[]>([]);
   const [pickedAddressId, setPickedAddressId] = useState('');
   const toggleField = (field: CorrectionField) => setPickedFields(current => current.includes(field) ? current.filter(id => id !== field) : [...current, field]);
-  const openCorrection = (field?: CorrectionField, addressId?: string) => { setPickedFields([]); setPickedAddressId(''); setEditTarget({ field, addressId }); setEditingProfile(true); };
+  const openCorrection = (field?: CorrectionField, addressId?: string) => { setAddressDraft(undefined); setPickedFields([]); setPickedAddressId(''); setEditTarget({ field, addressId }); setEditingProfile(true); };
   const fieldEdit = (field: CorrectionField, label: string, addressId?: string) => <button type="button" className="se-profile-field-edit" disabled={Boolean(pendingFor(field, addressId))} aria-label={`Edit ${label}`} title={pendingFor(field, addressId) ? 'An update for this field is already pending' : `Edit ${label}`}  onClick={() => openCorrection(field, addressId)}><Pencil size={15} aria-hidden="true" /></button>;
   const [editingProfile, setEditingProfile] = useState(false);
   const correctionDialog = useRef<HTMLDialogElement>(null);
@@ -53,7 +55,7 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
     }
     return field in request.changes;
   });
-  const submitted = (request: ProfileUpdateRequest) => { setProfileRequests(current => [request, ...current.filter(r => r.id !== request.id)]); closeCorrection(); };
+  const submitted = (request: ProfileUpdateRequest) => { setProfileRequests(current => [request, ...current.filter(r => r.id !== request.id)]); setAddressDraft(undefined); closeCorrection(); };
 
   useEffect(() => {
     let active = true;
@@ -135,8 +137,9 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
   ];
 
 
+  if (editingProfile && editTarget.field === 'address') return <CustomerAddressEditor customer={customer} addressId={editTarget.addressId} draft={addressDraft} onBack={closeCorrection} onSave={saved => { setAddressDraft(saved); setEditTarget({ fields: ['address'], addressId: saved.addressId }); }} />;
   if (editingProfile && (editTarget.field || editTarget.fields)) {
-    return <CustomerProfileUpdate initialFields={editTarget.fields} initialField={editTarget.field} initialAddressId={editTarget.addressId} customer={customer} pending={null} pendingRequests={profileRequests} onBack={closeCorrection} onSubmitted={submitted} />;
+    return <CustomerProfileUpdate draft={addressDraft} startInReview={Boolean(addressDraft)} collectReasonOnReview={Boolean(addressDraft)} initialFields={editTarget.fields} initialField={editTarget.field} initialAddressId={editTarget.addressId} customer={customer} pending={null} pendingRequests={profileRequests} onBack={() => { if (addressDraft) setEditTarget({ field: 'address', addressId: addressDraft.addressId }); else closeCorrection(); }} onSubmitted={submitted} />;
   }
 
   return (

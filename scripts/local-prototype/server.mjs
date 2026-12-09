@@ -1,4 +1,5 @@
 import { topAreaProducts } from './area-sales.mjs';
+import { addressDetailFields, addressRequestKeys, getAddressDetails } from '../../lib/shipping-address-details.mjs';
 import { parseDeliveryTime } from '../../lib/delivery-time.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -254,18 +255,20 @@ export function createPrototypeServer({
           const reason = text(body.reason, 1000, 'reason');
           const changes = {}, previous = {};
           const photoAddress = key => [...(account.billingAddresses || []), ...(account.shippingAddresses || [])].find(a => a.id === key.slice('addressPhoto:'.length));
-          const allowed = ['image', 'phone', 'ownerEnglish', 'ownerKhmer', 'address', 'latitude', 'longitude'];
+          const allowed = ['image', 'phone', 'ownerEnglish', 'ownerKhmer', 'address', 'latitude', 'longitude', ...addressRequestKeys];
           if (!body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) || Object.keys(body.changes).some(k => !allowed.includes(k) && !(k.startsWith('addressPhoto:') && photoAddress(k))))
             fail(400, 'Invalid correction fields.');
-          const editsAddress = ['address', 'latitude', 'longitude'].some(k => k in body.changes);
+          const editsAddress = ['address', 'latitude', 'longitude', ...addressRequestKeys].some(k => k in body.changes);
           const address = account.shippingAddresses?.find(a => a.id === body.shippingAddressId);
           if (editsAddress && account.shippingAddresses?.length && !address)
             fail(400, 'Choose a valid shipping address.');
           const point = address ? address.coordinates : account.coordinates;
+          const addressDetails = getAddressDetails(address);
           for (const [key, value] of Object.entries(body.changes)) {
             if (typeof value !== 'string' || value.length > ((key === 'image' || key.startsWith('addressPhoto:')) ? 250000 : key === 'address' ? 500 : 150)) fail(400, 'Invalid correction value.');
             let next = value.trim();
-            const old = key.startsWith('addressPhoto:') ? (photoAddress(key)?.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
+            const detail = Object.entries(addressDetailFields).find(([, field]) => field.request === key);
+            const old = detail ? addressDetails[detail[0]] : key.startsWith('addressPhoto:') ? (photoAddress(key)?.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
               : key === 'latitude' ? (point ? String(point.lat) : '')
               : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
             if ((key === 'image' || key.startsWith('addressPhoto:')) && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(next)) fail(400, 'Choose a valid profile photo.');
@@ -283,7 +286,7 @@ export function createPrototypeServer({
             }
           }
           if (!Object.keys(changes).length) fail(400, 'Make a correction before submitting.');
-          const shippingFields = new Set(['address', 'latitude', 'longitude']);
+          const shippingFields = new Set(['address', 'latitude', 'longitude', ...addressRequestKeys]);
           const overlaps = database.profileUpdates.some(r => r.customerId === account.id && r.status === 'pending' &&
             Object.keys(changes).some(key => Object.keys(r.changes).some(existing =>
               shippingFields.has(key) && shippingFields.has(existing)
@@ -504,7 +507,8 @@ export function createPrototypeServer({
               const point = address ? address.coordinates : account.coordinates;
               const photo = key.startsWith('addressPhoto:') ? [...(account.billingAddresses || []), ...(account.shippingAddresses || [])].find(a => a.id === key.slice('addressPhoto:'.length)) : null;
               if (key.startsWith('addressPhoto:') && !photo) fail(409, 'Address no longer exists.');
-              const current = key.startsWith('addressPhoto:') ? (photo.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
+              const detail = Object.entries(addressDetailFields).find(([, field]) => field.request === key);
+              const current = detail ? getAddressDetails(address)[detail[0]] : key.startsWith('addressPhoto:') ? (photo.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
                 : key === 'latitude' ? (point ? String(point.lat) : '')
                 : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
               if (current !== old) fail(409, 'Customer details changed since submission. Verify the latest details before applying.');
@@ -523,12 +527,16 @@ export function createPrototypeServer({
             }
             const target = account.shippingAddresses?.find(a => a.id === request.shippingAddressId);
             if (target) {
+              for (const field of Object.values(addressDetailFields)) {
+                if (field.request in changes) { target[field.property] = changes[field.request]; target.sourceFields = { ...target.sourceFields, [field.source]: changes[field.request] }; }
+              }
               if ('address' in changes) target.address = changes.address;
               if ('latitude' in changes) target.coordinates = { lat: Number(changes.latitude), lng: Number(changes.longitude) };
               if (account.selectedShippingAddress?.id === target.id) account.selectedShippingAddress = { ...target };
             }
             if (!target || target.id === (account.shippingAddresses?.find(a => a.isDefault) || account.shippingAddresses?.[0])?.id) {
               if ('address' in changes) account.address = changes.address;
+              for (const [key, property] of [['addressProvince', 'province'], ['addressDistrict', 'area'], ['addressCommune', 'commune']]) if (key in changes) account[property] = changes[key];
               if ('latitude' in changes) account.coordinates = { lat: Number(changes.latitude), lng: Number(changes.longitude) };
             }
           }

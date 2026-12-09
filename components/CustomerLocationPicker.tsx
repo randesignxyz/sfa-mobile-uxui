@@ -15,6 +15,9 @@ export function CustomerLocationPicker({
   compact = false,
   hideAddressField = false,
   lookupAddress = true,
+  onAddressLookupChange,
+  showResolvedAddress = false,
+  onAddressDetailsChange,
 }: {
   value: CustomerLocation | null;
   onChange: (point: CustomerLocation) => void;
@@ -22,6 +25,22 @@ export function CustomerLocationPicker({
   compact?: boolean;
   hideAddressField?: boolean;
   lookupAddress?: boolean;
+  onAddressLookupChange?: (busy: boolean) => void;
+  showResolvedAddress?: boolean;
+  onAddressDetailsChange?: (
+    details: Partial<
+      Record<
+        | 'province'
+        | 'district'
+        | 'commune'
+        | 'village'
+        | 'house'
+        | 'streetNo'
+        | 'streetName',
+        string
+      >
+    >,
+  ) => void;
   onAddressChange?: (address: string) => void;
 }) {
   const { t } = useCustomerLanguage();
@@ -29,15 +48,25 @@ export function CustomerLocationPicker({
   const [addressStatus, setAddressStatus] = useState('');
   const addressRevision = useRef(0);
   const addressCallback = useRef(onAddressChange);
+  const detailsCallback = useRef(onAddressDetailsChange);
+  useEffect(() => {
+    detailsCallback.current = onAddressDetailsChange;
+  }, [onAddressDetailsChange]);
   useEffect(() => {
     addressCallback.current = onAddressChange;
   }, [onAddressChange]);
+  const lookupCallback = useRef(onAddressLookupChange);
+  useEffect(() => {
+    lookupCallback.current = onAddressLookupChange;
+  }, [onAddressLookupChange]);
   const latitude = value?.lat;
   const longitude = value?.lng;
   const addressEnabled = lookupAddress && Boolean(onAddressChange);
   useEffect(() => {
     if (!addressEnabled || latitude === undefined || longitude === undefined)
       return;
+    lookupCallback.current?.(true);
+    setAddressStatus('Finding address…');
     const controller = new AbortController();
     const revision = addressRevision.current;
     const timer = window.setTimeout(async () => {
@@ -51,23 +80,28 @@ export function CustomerLocationPicker({
         });
         const result = (await response.json()) as {
           address?: string;
+          details?: Parameters<NonNullable<typeof onAddressDetailsChange>>[0];
           error?: string;
         };
         if (controller.signal.aborted || revision !== addressRevision.current)
           return;
         if (!response.ok || !result.address) throw new Error(result.error);
         addressCallback.current?.(result.address);
-        setAddressStatus(
-          'Suggested address. Confirm the house number and street.',
-        );
+        if (result.details) detailsCallback.current?.(result.details);
+        setAddressStatus('Address updated from the selected pin.');
       } catch {
         if (!controller.signal.aborted && revision === addressRevision.current)
-          setAddressStatus('');
+          setAddressStatus(
+            'Address unavailable. The selected coordinates will be used.',
+          );
+      } finally {
+        if (!controller.signal.aborted) lookupCallback.current?.(false);
       }
     }, 1100);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      lookupCallback.current?.(false);
     };
   }, [latitude, longitude, addressEnabled]);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -248,6 +282,20 @@ export function CustomerLocationPicker({
           )}{' '}
         </p>
       )}
+      {onAddressChange && hideAddressField && showResolvedAddress && (
+        <div className="customer-location-resolved-address">
+          <small>{t('Selected address')}</small>
+          <p>
+            {address ||
+              (value
+                ? `${value.lat.toFixed(6)}, ${value.lng.toFixed(6)}`
+                : t('Choose a map location to find the address.'))}
+          </p>
+          {addressStatus && (
+            <small aria-live="polite">{t(addressStatus)}</small>
+          )}
+        </div>
+      )}
       {onAddressChange && !hideAddressField && (
         <div className="customer-location-address">
           <label htmlFor={addressId}>{t('Full address')}</label>
@@ -272,8 +320,13 @@ export function CustomerLocationPicker({
         </div>
       )}
       {value && (
-        <p className="customer-location-coordinates" aria-live="polite" aria-atomic="true">
-          {t('Latitude')}: {value.lat.toFixed(6)} · {t('Longitude')}: {value.lng.toFixed(6)}
+        <p
+          className="customer-location-coordinates"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          {t('Latitude')}: {value.lat.toFixed(6)} · {t('Longitude')}:{' '}
+          {value.lng.toFixed(6)}
         </p>
       )}
     </fieldset>
