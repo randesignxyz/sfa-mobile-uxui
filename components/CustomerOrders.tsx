@@ -5,6 +5,7 @@ import './CustomerOrders.css';
 
 import {
   type MouseEvent,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -98,6 +99,14 @@ export function CustomerOrders({
   const feed = useRef<HTMLDivElement>(null);
   const listScroll = useRef(0);
   const lastOpenedId = useRef<string | null>(null);
+  const successDialog = useRef<HTMLDialogElement>(null);
+  const successAction = useRef<HTMLButtonElement>(null);
+  const ordersHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!confirmed || !successDialog.current || successDialog.current.open) return;
+    successDialog.current.showModal();
+    successAction.current?.focus();
+  }, [confirmed]);
   const selectedOrder = orders.find((order) => order.id === selectedId);
   useLayoutEffect(() => {
     if (selectedOrder || !feed.current) return;
@@ -193,7 +202,7 @@ export function CustomerOrders({
   return (
     <section className="customer-orders" aria-label={t('My Orders')}>
       <header className="customer-orders-header">
-        <h1>{t('My Orders')}</h1>
+        <h1 ref={ordersHeading} tabIndex={-1}>{t('My Orders')}</h1>
         <button
           type="button"
           className="orders-search-toggle"
@@ -281,19 +290,6 @@ export function CustomerOrders({
         </div>
       )}
       <div className="orders-feed" ref={feed}>
-        {confirmed && (
-          <output className="orders-confirmation">
-            <CheckCircle2 size={18} />
-            <span>{t('Order placed successfully')}</span>
-            <button
-              type="button"
-              aria-label={t('Dismiss order confirmation')}
-              onClick={onDismissConfirmation}
-            >
-              <X size={16} />
-            </button>
-          </output>
-        )}
         {filtered.length ? (
           [...groups.entries()].map(([key, group]) => (
             <section
@@ -403,6 +399,23 @@ export function CustomerOrders({
         <Plus size={20} aria-hidden="true" />
         <span>{t('New Order')}</span>
       </button>
+      {confirmed && (
+        <dialog
+          ref={successDialog}
+          className="orders-success-modal"
+          aria-labelledby="orders-success-title"
+          onClose={() => {
+            onDismissConfirmation();
+            ordersHeading.current?.focus({ preventScroll: true });
+          }}
+        >
+          <button type="button" className="orders-success-close" aria-label={t('Close')} onClick={() => successDialog.current?.close()}><X size={20} aria-hidden="true" /></button>
+          <span className="orders-success-icon"><CheckCircle2 size={38} strokeWidth={1.8} aria-hidden="true" /></span>
+          <h2 id="orders-success-title">{t('Order placed successfully')}</h2>
+          {orders[0] && <p className="orders-success-reference">{t('Order number')}<strong>{orderNumbers.get(orders[0].id) || orders[0].id}</strong></p>}
+          <button ref={successAction} type="button" className="shop-primary" onClick={() => successDialog.current?.close()}>{t('View orders')}</button>
+        </dialog>
+      )}
     </section>
   );
 }

@@ -22,83 +22,111 @@
   position: relative;
   flex: 0 0 100%;
   min-width: 0;
-  min-height: 184px;
-  padding: 20px 18px;
+  min-height: 224px;
+  padding: 18px;
   overflow: hidden;
   isolation: isolate;
 }
 .home-banner-slide.is-water {
-  color: #254c49;
-  background: linear-gradient(115deg, #e1efea, #f0f7ed);
+  color: #145e55;
+  background: radial-gradient(ellipse at 85% 10%, #f6fff2 0, transparent 65%), #c7ebdf;
 }
 .home-banner-slide.is-noodles {
-  color: #6b4625;
-  background: linear-gradient(115deg, #f5e6ce, #fff3df);
+  color: #8c3c22;
+  background: radial-gradient(ellipse at 85% 10%, #fff8d9 0, transparent 65%), #ffdcbd;
 }
 .home-banner-slide.is-pantry {
-  color: #574e24;
-  background: linear-gradient(115deg, #eee9ca, #f8f5df);
+  color: #715617;
+  background: radial-gradient(ellipse at 85% 10%, #fffdeb 0, transparent 65%), #f5e39b;
 }
 .home-banner-copy {
   position: relative;
   z-index: 1;
-  width: 62%;
+  width: 56%;
 }
 .home-banner-brand {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 1px;
   text-transform: uppercase;
-  opacity: 0.75;
+  line-height: 18px;
 }
 .home-banner-copy h2 {
-  margin: 9px 0 7px;
-  font-size: 25px;
-  font-weight: 650;
-  line-height: 1.18;
-  letter-spacing: -0.6px;
-}
-.home-banner-copy p {
-  margin: 0;
-  max-width: 170px;
-  font-size: 12px;
-  line-height: 1.5;
-  opacity: 0.8;
+  margin: 12px 0;
+  min-height: 84px;
+  font-size: 26px;
+  font-weight: 750;
+  line-height: 28px;
+  letter-spacing: -0.5px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 .home-banner-copy > button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-top: 13px;
-  padding-block: 6px;
-  font-size: 12px;
+  min-height: 40px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: #ffffffd9;
+  box-shadow: 0 3px 12px #4739110a;
+  font-size: 11px;
   font-weight: 600;
   text-align: left;
 }
 .home-banner-art {
   position: absolute;
-  right: -4px;
-  bottom: 4px;
-  width: 40%;
-  height: 85%;
-  display: grid;
-  place-items: center;
+  right: 0;
+  bottom: 38px;
+  width: 46%;
+  height: 150px;
 }
 .home-banner-art::before {
   content: '';
   position: absolute;
-  inset: 18% 0 0;
+  inset: -16px -25px -8px -8px;
   z-index: -1;
   border-radius: 50%;
-  background: #ffffff65;
+  border: 1px solid #ffffffa8;
+  background: #ffffff38;
+  box-shadow: 0 0 0 15px #ffffff26;
 }
 .home-banner-art img {
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  width: 85%;
+  height: 90%;
   object-fit: contain;
   mix-blend-mode: multiply;
-  transform: rotate(-6deg);
+}
+.home-banner-supporting-product {
+  right: -6px;
+  top: -5px;
+  transform: rotate(10deg);
+  opacity: .85;
+}
+.home-banner-featured-product {
+  left: -8px;
+  bottom: -6px;
+  transform: rotate(-8deg);
+}
+.home-banner-promotion-label {
+  position: absolute;
+  right: 14px;
+  bottom: 13px;
+  max-width: 43%;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #ffffff7a;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
 }
 .home-banner-controls {
   display: flex;
@@ -151,14 +179,10 @@
   outline: 2px solid #a18b00;
   outline-offset: 2px;
 }
-/* Shared text slots prevent the carousel from resizing on language changes. */
-.customer-landing .home-banner-slide { min-height: 220px; padding-block: 16px; }
-.customer-landing .home-banner-brand { line-height: 20px; }
-.customer-landing .home-banner-copy h2 {
-  min-height: 60px;
-  font-size: 22px;
-  line-height: 30px;
-  letter-spacing: 0;
+/* Reserve the same poster height for both languages. */
+.customer-store[lang='km'] .home-banner-copy h2 { font-size: 21px; line-height: 28px; letter-spacing: 0; }
+.customer-store[lang='km'] .home-banner-copy > button { font-size: 10px; line-height: 20px; }
+.home-banner-copy > button svg { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .home-banner-viewport { scroll-behavior: auto; }
 }
-.customer-landing .home-banner-copy p { min-height: 44px; line-height: 22px; }
-.customer-landing .home-banner-copy > button { min-height: 44px; margin-top: 6px; line-height: 24px; }

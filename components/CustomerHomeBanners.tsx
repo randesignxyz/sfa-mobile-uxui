@@ -11,27 +11,27 @@ const banners = [
     category: 'Vital',
     theme: 'water',
     title: 'Everyday essentials',
-    description: 'Stock up on Vital water.',
     action: 'Shop Vital',
     image: '/assets/vital-250.png',
+    supportingImage: '/assets/vital-1500.png',
     alt: 'Vital 250 mL',
   },
   {
     category: 'Mee Chiet',
     theme: 'noodles',
     title: 'Your shelf favorites',
-    description: 'Explore Mee Chiet noodles.',
     action: 'Shop Mee Chiet',
     image: '/assets/mc-pack-minced-pork-single.jpg',
+    supportingImage: '/assets/mc-pack-chicken-egg-single.jpg',
     alt: 'Mee Chiet minced pork noodles',
   },
   {
     category: 'OM',
     theme: 'pantry',
     title: 'More flavor, every day',
-    description: 'Discover OM sauces and seasonings.',
     action: 'Shop OM',
     image: '/assets/om-oyster-sauce-250g.jpg',
+    supportingImage: '/assets/om-chili-sauce-250g.jpg',
     alt: 'OM oyster sauce 250g',
   },
 ] as const;
@@ -79,7 +79,7 @@ export function CustomerHomeBanners({
   return (
     <section
       className="customer-home-banners"
-      aria-label={t('Featured collections')}
+      aria-label={t('Promotions')}
     >
       <div
         key="native-banner-viewport"
@@ -97,7 +97,6 @@ export function CustomerHomeBanners({
               <div className="home-banner-copy">
                 <span className="home-banner-brand">{banner.category}</span>
                 <h2>{t(banner.title)}</h2>
-                <p>{t(banner.description)}</p>
                 <button
                   type="button"
                   onClick={() => onBrowseCategory(banner.category)}
@@ -108,6 +107,15 @@ export function CustomerHomeBanners({
               </div>
               <div className="home-banner-art" aria-hidden="true">
                 <Image
+                  className="home-banner-supporting-product"
+                  src={banner.supportingImage}
+                  alt=""
+                  width={150}
+                  height={170}
+                  unoptimized
+                />
+                <Image
+                  className="home-banner-featured-product"
                   src={banner.image}
                   alt={banner.alt}
                   width={150}
@@ -115,6 +123,7 @@ export function CustomerHomeBanners({
                   unoptimized
                 />
               </div>
+              <span className="home-banner-promotion-label">{t('Featured picks')}</span>
             </article>
           ))}
         </div>

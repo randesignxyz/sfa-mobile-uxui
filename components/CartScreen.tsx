@@ -49,6 +49,10 @@ interface CartScreenProps {
   showScheme?: boolean;
   showCustomerName?: boolean;
   showTransactionBadges?: boolean;
+  showItemAmount?: boolean;
+  showProductCodes?: boolean;
+  showPreview?: boolean;
+  reviewOrderLabel?: string;
   allowManualPromotions?: boolean;
   cartLines: CartLineItem[];
   customerId?: string;
@@ -57,6 +61,7 @@ interface CartScreenProps {
   isGratisEligible?: boolean;
   onBack: () => void;
   onReviewOrder: () => void;
+  onAddMoreItems?: () => void;
   onPreview?: () => void;
   onSelectPromotion?: () => void;
   onManualPromotion?: () => void;
@@ -613,6 +618,10 @@ export function CartScreen({
   showScheme = true,
   showCustomerName = true,
   showTransactionBadges = true,
+  showItemAmount = true,
+  showProductCodes = true,
+  showPreview = true,
+  reviewOrderLabel = 'Review Order',
   allowManualPromotions = true,
   cartLines,
   customerId,
@@ -621,6 +630,7 @@ export function CartScreen({
   isGratisEligible = false,
   onBack,
   onReviewOrder,
+  onAddMoreItems,
   onPreview,
   onSelectPromotion,
   onManualPromotion,
@@ -1160,7 +1170,7 @@ export function CartScreen({
       <DeviceStatusBar time="8:21" />
 
       {/* Screen Navigation Header */}
-      <div className="cart-view-nav">
+      <div className={`cart-view-nav${onAddMoreItems && !isManualPromoMode ? ' has-add-more' : ''}`}>
         {isManualPromoMode ? (
           <button
             type="button"
@@ -1206,7 +1216,11 @@ export function CartScreen({
           </h1>
         </div>
 
-        {!isManualPromoMode && allowManualPromotions ? (
+        {!isManualPromoMode && onAddMoreItems ? (
+          <button type="button" className="customer-cart-add-more" onClick={onAddMoreItems}>
+            {t('Add more items')}
+          </button>
+        ) : !isManualPromoMode && allowManualPromotions ? (
           <button
             type="button"
             className="manual-promotion-btn"
@@ -1376,25 +1390,27 @@ export function CartScreen({
                         </div>
 
                         <div className="cart-item-details">
-                          <h2 className="cart-item-name">
-                            {group.productName}
-                          </h2>
-                          <span className="cart-item-sku">
+                          <div className="cart-item-name-row">
+                            <h2 className="cart-item-name">
+                              {group.productName}
+                            </h2>
+                            {!allowManualPromotions && onEditProduct && (
+                              <button
+                                type="button"
+                                className="customer-cart-edit"
+                                aria-label={t('Edit quantity for {name}', {
+                                  name: group.productName,
+                                })}
+                                title={t('Edit quantity')}
+                                onClick={() => onEditProduct(group.productId)}
+                              >
+                                <Pencil size={16} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                          {showProductCodes && <span className="cart-item-sku">
                             {group.productCode}
-                          </span>
-                          {!allowManualPromotions && onEditProduct && (
-                            <button
-                              type="button"
-                              className="customer-cart-edit"
-                              aria-label={t('Edit quantity for {name}', {
-                                name: group.productName,
-                              })}
-                              title={t('Edit quantity')}
-                              onClick={() => onEditProduct(group.productId)}
-                            >
-                              <Pencil size={16} aria-hidden="true" />
-                            </button>
-                          )}
+                          </span>}
                         </div>
                       </div>
 
@@ -1459,9 +1475,8 @@ export function CartScreen({
                                 )}
 
                                 <span className="meta-rate-calc">
-                                  ${formatMoney(line.unitPrice)} x{' '}
                                   {formatQuantity(line.quantity)}{' '}
-                                  {t(line.unit || 'Case')}
+                                  {t(line.unit || 'Case')} × ${formatMoney(line.unitPrice)}
                                 </span>
                                 {showTransactionBadges && (
                                   <TransactionTypeTag code={line.tier} />
@@ -1581,13 +1596,12 @@ export function CartScreen({
                   );
                 })}
 
-                {/* Amount Row (always displayed on every item card) */}
-                <div className="cart-item-amount-row">
+                {showItemAmount && <div className="cart-item-amount-row">
                   <span className="amount-label">{t('Amount')}</span>
                   <span className="amount-val">
                     ${formatMoney(card.totalAmount)}
                   </span>
-                </div>
+                </div>}
               </article>
             );
           })}
@@ -1633,7 +1647,7 @@ export function CartScreen({
           </div>
         ) : (
           <div className="cart-main-actions-row">
-            <button
+            {showPreview && <button
               type="button"
               className="cart-preview-btn"
               onClick={() => {
@@ -1656,14 +1670,14 @@ export function CartScreen({
                 <circle cx="12" cy="12" r="3" />
               </svg>
               {t('Preview')}{' '}
-            </button>
+            </button>}
 
             <button
               type="button"
               className="review-order-btn"
               onClick={onReviewOrder}
             >
-              {t('Review Order')}{' '}
+              {t(reviewOrderLabel)}{' '}
             </button>
           </div>
         )}
@@ -1823,7 +1837,7 @@ export function CartScreen({
 
                     <div className="modal-product-info">
                       <h3 className="modal-product-name">{product.name}</h3>
-                      <span className="modal-product-sku">{product.code}</span>
+                      {showProductCodes && <span className="modal-product-sku">{product.code}</span>}
                     </div>
 
                     {isActiveProduct && (

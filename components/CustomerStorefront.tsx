@@ -15,6 +15,7 @@ import {
   Store,
   Home,
   Plus,
+  Minus,
   MapPin,
   Phone,
   List,
@@ -27,9 +28,10 @@ import {
   StickyNote,
 } from 'lucide-react';
 import { todayInCambodia } from '@/lib/delivery-details';
+import { deliveryTimes, deliveryTimeSlots, formatDeliveryTime } from '@/lib/delivery-time.mjs';
 import { formatPhone } from '@/lib/format-phone';
 import { formatMoney, formatQuantity } from '@/lib/format-number';
-import { AddToCartScreen, type ProductItem } from './AddToCartScreen';
+import type { ProductItem } from './AddToCartScreen';
 import {
   CustomerLocationPicker,
   type CustomerLocation,
@@ -45,7 +47,8 @@ import { CustomerLogin } from './CustomerLogin';
 import { CustomerOrders, type CustomerOrder } from './CustomerOrders';
 import { CustomerCheckoutItems } from './CustomerCheckoutItems';
 import { CustomerProfile } from './CustomerProfile';
-import { CartScreen } from './CartScreen';
+import { CartScreen, type CartLineItem } from './CartScreen';
+import { OrderInvoicePreview } from './OrderInvoicePreview';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import {
   CustomerLanguageProvider,
@@ -75,13 +78,23 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   const requestVersion = useRef(0);
   const [location, setLocation] = useState<CustomerLocation | null>(null);
   const [view, setView] = useState<View>('shop');
+  const [checkoutPreviewOpen, setCheckoutPreviewOpen] = useState(false);
   const [productView, setProductView] = useState<'list' | 'grid'>('list');
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [selectedProduct, setSelectedProduct] = useState<ProductItem | null>(
-    null,
-  );
+  const [inlineProductId, setInlineProductId] = useState<number | null>(null);
+  const pendingProductFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (view !== 'cart' || pendingProductFocus.current === null) return;
+    const card = document.getElementById(`shop-product-${pendingProductFocus.current}`);
+    if (!card) return;
+    card.scrollIntoView({ block: 'center' });
+    const quantity = card.querySelector<HTMLInputElement>('input');
+    quantity?.focus({ preventScroll: true });
+    quantity?.select();
+    pendingProductFocus.current = null;
+  }, [view, inlineProductId]);
   const [name, setName] = useState('');
   const [shopName, setShopName] = useState('');
   const homeShopName = shopName.trim() || t('Your shop');
@@ -110,7 +123,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     setLocation(customer.location);
     setSignedIn(customer.status === 'approved');
     if (customer.status !== 'approved') {
-      setSelectedProduct(null);
+      setInlineProductId(null);
       setView('shop');
     }
   }, []);
@@ -137,13 +150,15 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     } catch (error) {
       if (version !== requestVersion.current) return;
       if (error instanceof CustomerApiError && error.status === 401) {
+        // Keep the saved cart available when a service restart requires signing in again.
+        setRestoredAccountId(null);
         setAccount(null);
         setApprovalNotice(null);
         setSignedIn(false);
         setCatalog([]);
         setOrders([]);
         setCart({});
-        setSelectedProduct(null);
+        setInlineProductId(null);
       } else
         setAuthError(
           error instanceof Error
@@ -153,7 +168,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     } finally {
       if (version === requestVersion.current) setAuthBusy(false);
     }
-  }, [applyAccount]);
+  }, [applyAccount, setOrders]);
   const logout = async () => {
     requestVersion.current++;
     try {
@@ -182,7 +197,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     setCart({});
     setOrders([]);
     setCatalog([]);
-    setSelectedProduct(null);
+    setInlineProductId(null);
     setConfirmed(false);
     setView('shop');
     setAuthError('');
@@ -221,6 +236,19 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     .filter((p) => p.quantity > 0);
   const count = lines.reduce((n, p) => n + p.quantity, 0);
   const total = lines.reduce((n, p) => n + p.price * p.quantity, 0);
+  const cartLines: CartLineItem[] = lines.map((p) => ({
+    id: p.lineKey,
+    productId: p.id,
+    productName: p.name,
+    productCode: p.code,
+    productImage: p.image,
+    imageFit: p.imageFit,
+    unit: p.unit,
+    tier: 'STD',
+    quantity: p.quantity,
+    unitPrice: p.price,
+    totalPrice: p.quantity * p.price,
+  }));
   const products = catalog.filter(
     (p) =>
       (category === 'All' || p.category === category) &&
@@ -235,8 +263,13 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     return product ? [product] : [];
   });
   const displayedTopProducts = topProducts.length ? topProducts : sampleTopProducts;
+  const updateQuantity = (key: string, quantity: number) => {
+    if (!Number.isFinite(quantity)) return;
+    setCart((current) => ({ ...current, [key]: Math.max(0, Math.min(10000, Math.trunc(quantity))) }));
+  };
   const renderProductCard = (p: ProductItem) => (
 <article
+                    id={`shop-product-${p.id}`}
                     className="product-card-item shop-product-row"
                     key={p.id}
                   >
@@ -252,7 +285,6 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                     </div>
                     <div className="card-info-box">
                       <h3 className="card-product-name">{p.name}</h3>
-                      <span className="card-product-sku">{p.code}</span>
                       <span className="card-product-price">
                         ${formatMoney(p.price)} / {t(p.unit)}
                       </span>
@@ -270,7 +302,11 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                             ? t('Edit quantity for {name}', { name: p.name })
                             : t('Add {name} to cart', { name: p.name })
                         }
-                        onClick={() => setSelectedProduct(p)}
+                        aria-expanded={inlineProductId === p.id}
+                        onClick={() => {
+                          setInlineProductId(inlineProductId === p.id ? null : p.id);
+                          if (productCount(p.id) === 0) updateQuantity(String(p.id), 1);
+                        }}
                       >
                         {productCount(p.id) > 0 ? (
                           productCount(p.id)
@@ -279,11 +315,31 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                         )}
                       </button>
                     </div>
+                    {inlineProductId === p.id && (
+                      <fieldset className="shop-inline-quantities" aria-label={t('Edit quantity for {name}', { name: p.name })}>
+                        {[
+                          { key: String(p.id), unit: p.unit, price: p.price },
+                          ...(p.packUnit ? [{ key: `${p.id}:pack`, unit: p.packUnit, price: p.packPrice ?? (p.price > 5 ? 4 : 2.5) }] : []),
+                          ...(p.alternateUnit ? [{ key: `${p.id}:alternate`, unit: p.alternateUnit, price: p.alternatePrice ?? p.price }] : []),
+                        ].map((option) => (
+                          <div className="shop-inline-quantity-row" key={option.key}>
+                            <div className="shop-inline-unit"><strong>{t(option.unit)}</strong><span>${formatMoney(option.price)}</span></div>
+                            <div className="shop-inline-stepper">
+                              <button type="button" aria-label={`${t('Decrease quantity')} · ${t(option.unit)} · ${p.name}`} disabled={!cart[option.key]} onClick={() => setCart((current) => ({ ...current, [option.key]: Math.max(0, (current[option.key] || 0) - 1) }))}><Minus size={15} aria-hidden="true" /></button>
+                              <input type="text" inputMode="numeric" pattern="[0-9]*" aria-label={`${t('Edit quantity for {name}', { name: p.name })} · ${t(option.unit)}`} value={cart[option.key] || ''} placeholder="0" onFocus={(event) => event.currentTarget.select()} onChange={(event) => {
+                                if (/^\d*$/.test(event.target.value)) updateQuantity(option.key, Number(event.target.value));
+                              }} />
+                              <button type="button" aria-label={`${t('Increase quantity')} · ${t(option.unit)} · ${p.name}`} disabled={(cart[option.key] || 0) >= 10000} onClick={() => setCart((current) => ({ ...current, [option.key]: Math.min(10000, (current[option.key] || 0) + 1) }))}><Plus size={15} aria-hidden="true" /></button>
+                            </div>
+                          </div>
+                        ))}
+                      </fieldset>
+                    )}
                   </article>
   );
   const checkout = () => {
+    setCheckoutPreviewOpen(false);
     if (!deliveryAddress) setDeliveryAddress(address);
-    if (!deliveryDate) setDeliveryDate(todayInCambodia());
     if (!deliveryLocation) setDeliveryLocation(location);
     setView('checkout');
   };
@@ -676,7 +732,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
             ) : (
               <h1>{view === 'cart' ? t('Orders') : view === 'bag' ? t('Shopping cart') : t('My profile')}</h1>
             )}
-            <CustomerLanguageSwitcher />
+            {view !== 'cart' && <CustomerLanguageSwitcher />}
           </header>
         )}
         <div
@@ -689,9 +745,18 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
           )}
           {view === 'shop' && (
             <div className="customer-landing">
-              <section className="home-overview">
+              <section className="customer-landing-hero" aria-label={t('Welcome back')}>
+                <span className="customer-landing-eyebrow">{t('Welcome back')}</span>
+                <h2>{homeShopName}</h2>
+                <p><strong>{t('Stock up with ease')}</strong><br />{t('Choose your favorites and place your next order today.')}</p>
+                <button type="button" className="shop-primary" onClick={() => { setCategory('All'); setSearch(''); setView('cart'); }}>
+                  <ShoppingBag size={18} aria-hidden="true" />{t('New Order')}<ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <button type="button" className="home-welcome-orders" onClick={() => setView('orders')}>{t('My Orders')}<ChevronRight size={16} aria-hidden="true" /></button>
+              </section>
+              <section className="home-overview" hidden>
               <div className="customer-landing-section-heading">
-                <h2>{t('Order overview')}</h2><span className="home-period">{t('All time')}</span>
+                <h2>{t('Order overview')}</h2>
               </div>
               <section className="home-kpis" aria-label={t('Order overview')}>
                 {[
@@ -700,21 +765,21 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                   { label: 'Completed orders', value: formatQuantity(completedCount), icon: CheckCircle2, tone: 'completed' },
                   { label: 'Order value', value: `$${formatMoney(orderValue)}`, icon: TrendingUp, tone: 'value' },
                 ].map((metric) => (
-                  <div className={`home-kpi is-${metric.tone}`} key={metric.label}>
+                  <button type="button" className={`home-kpi is-${metric.tone}`} key={metric.label} onClick={() => setView('orders')}>
                     <span className="home-kpi-icon"><metric.icon size={18} aria-hidden="true" /></span>
                     <strong>{metric.value}</strong><span>{t(metric.label)}</span>
-                  </div>
+                  </button>
                 ))}
               </section>
               </section>
               <section className="home-brands">
               <div className="customer-landing-section-heading">
-                <h2>{t('Discover our brands')}</h2>
-                <button onClick={() => { setCategory('All'); setSearch(''); setView('cart'); }}>{t('View all')} <ChevronRight size={14} /></button>
+                <h2>{t('Promotions')}</h2>
+                <button type="button" className="home-view-all" onClick={() => { setCategory('All'); setSearch(''); setView('cart'); }}>{t('View all')} <ChevronRight size={14} aria-hidden="true" /></button>
               </div>
               <CustomerHomeBanners onBrowseCategory={(category) => { setCategory(category); setSearch(''); setView('cart'); }} />
               </section>
-              <section className="home-top-products">
+              <section className="home-top-products" hidden>
                 <div className="customer-landing-section-heading">
                   <h2>{t('Top sellers in your area')}</h2>
                 </div>
@@ -821,30 +886,27 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               ) : (
                 <CartScreen
                   showScheme={false}
-                  showCustomerName={false}
+                  showCustomerName
                   showTransactionBadges={false}
+                  showItemAmount={false}
+                  showProductCodes={false}
+                  showPreview={false}
+                  reviewOrderLabel="View Order"
                   allowManualPromotions={false}
                   initialSelectedSchemeId="no-scheme"
-                  customerName={signedIn ? name : 'Shop'}
+                  customerName={shopName.trim() || name || t('Your shop')}
                   customerPhone={signedIn ? phone : undefined}
-                  cartLines={lines.map((p) => ({
-                    id: p.lineKey,
-                    productId: p.id,
-                    productName: p.name,
-                    productCode: p.code,
-                    productImage: p.image,
-                    imageFit: p.imageFit,
-                    unit: p.unit,
-                    tier: 'STD',
-                    quantity: p.quantity,
-                    unitPrice: p.price,
-                    totalPrice: p.quantity * p.price,
-                  }))}
+                  cartLines={cartLines}
                   onBack={() => setView('cart')}
+                  onAddMoreItems={() => setView('cart')}
                   onReviewOrder={checkout}
-                  onEditProduct={(id) =>
-                    setSelectedProduct(catalog.find((p) => p.id === id) || null)
-                  }
+                  onEditProduct={(id) => {
+                    setCategory('All');
+                    setSearch('');
+                    setInlineProductId(id);
+                    pendingProductFocus.current = id;
+                    setView('cart');
+                  }}
                 />
               )}
             </>
@@ -923,14 +985,6 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                 }
               }}
             >
-              <h2>{t('Delivery details')}</h2>
-              <div className="shop-delivery">
-                <UserRound size={20} />
-                <div>
-                  <strong>{name}</strong>
-                  <p>{phone}</p>
-                </div>
-              </div>
               <div className="checkout-schedule-fields">
                 <label>
                   <span>
@@ -950,12 +1004,20 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                     <Clock3 size={16} aria-hidden="true" />{' '}
                     {t('Delivery Time')}{' '}
                   </span>
-                  <input
-                    type="time"
+                  <select
                     required
                     value={deliveryTime}
                     onChange={(event) => setDeliveryTime(event.target.value)}
-                  />
+                  >
+                    <option value="" disabled>{t('Select time')}</option>
+                    {deliveryTime && !deliveryTimes.includes(deliveryTime) && !deliveryTimeSlots.includes(deliveryTime) && <option value={deliveryTime}>{formatDeliveryTime(deliveryTime)}</option>}
+                    <optgroup label={t('Specific time')}>
+                      {deliveryTimes.map((time) => <option key={time} value={time}>{formatDeliveryTime(time)}</option>)}
+                    </optgroup>
+                    <optgroup label={t('One-hour time slot')}>
+                      {deliveryTimeSlots.map((time) => <option key={time} value={time}>{formatDeliveryTime(time)}</option>)}
+                    </optgroup>
+                  </select>
                 </label>
               </div>
               <div className="checkout-location-field">
@@ -974,9 +1036,8 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                 </div>
                 <textarea
                   id="checkout-location"
-                  required
+                  disabled
                   value={deliveryAddress}
-                  onChange={(event) => setDeliveryAddress(event.target.value)}
                   placeholder={t('House, street, Sangkat, Khan and city')}
                   maxLength={500}
                 />
@@ -997,6 +1058,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                   <small className="checkout-optional">{t('(optional)')}</small>
                 </span>
                 <textarea
+                  className="checkout-notes-input"
                   value={deliveryNotes}
                   onChange={(event) => setDeliveryNotes(event.target.value)}
                   placeholder={t(
@@ -1005,7 +1067,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                   maxLength={1000}
                 />
               </label>
-              <CustomerCheckoutItems lines={lines} />
+              <CustomerCheckoutItems lines={lines} onPreview={() => setCheckoutPreviewOpen(true)} />
               <div className="checkout-payment-method">
                 <span>{t('Payment')}</span>
                 <strong>{t('Cash on delivery')}</strong>
@@ -1017,11 +1079,6 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               >
                 {t('Submit Order')}{' '}
               </button>
-              <p className="shop-demo">
-                {t(
-                  'For preview only. No payment is collected and no delivery is booked.',
-                )}
-              </p>
             </form>
           )}
           {view === 'orders' && (
@@ -1067,42 +1124,18 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
             />
           )}
         </div>
-        {selectedProduct && (
-          <div className="customer-product-overlay">
-            <AddToCartScreen
-              key={selectedProduct.id}
-              product={selectedProduct}
-              customerName={signedIn ? name : 'Customer shop'}
-              initialTiers={{
-                STD: cart[selectedProduct.id] || 0,
-                TDD: 0,
-                PROMO: 0,
-                FOC: 0,
-              }}
-              initialPackQuantity={cart[`${selectedProduct.id}:pack`] || 0}
-              initialAlternateQuantity={
-                cart[`${selectedProduct.id}:alternate`] || 0
-              }
-              onBack={() => setSelectedProduct(null)}
-              onAddToCart={(
-                product,
-                _totalQuantity,
-                tiers,
-                alternateQuantity = 0,
-                packQuantity = 0,
-              ) => {
-                setCart((current) => ({
-                  ...current,
-                  [product.id]: tiers?.STD || 0,
-                  [`${product.id}:pack`]: packQuantity,
-                  [`${product.id}:alternate`]: alternateQuantity,
-                }));
-                setSelectedProduct(null);
-              }}
-            />
-          </div>
+        {view === 'checkout' && checkoutPreviewOpen && (
+          <OrderInvoicePreview
+            cartLines={cartLines}
+            subtotal={total}
+            discount={0}
+            total={total}
+            outletName={shopName.trim() || name || t('Your shop')}
+            customerPhone={phone}
+            onClose={() => setCheckoutPreviewOpen(false)}
+          />
         )}
-        {view === 'cart' && count > 0 && !selectedProduct && (
+        {view === 'cart' && count > 0 && (
           <div className="customer-floating-cart">
             <button
               type="button"

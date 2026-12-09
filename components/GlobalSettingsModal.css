@@ -1,0 +1,43 @@
+.global-settings-sheet.select-promo-modal-sheet { gap:10px; max-height:94%; padding:12px 18px 18px; background:#f8f9f6; }
+.global-settings-sheet .global-settings-header { flex-shrink:0; gap:12px; align-items:center; padding:0 0 4px; }
+.global-settings-sheet .global-settings-title-text { font-size:23px; line-height:1.3; letter-spacing:-.4px; color:#30372c; }
+.global-settings-sheet .global-settings-sub-text { font-size:12px; line-height:1.5; }
+.global-settings-sheet .global-settings-header-actions { gap:6px; flex-shrink:0; }
+.global-settings-sheet .promo-reset-btn { min-height:40px; padding:8px; font-size:11px; color:#77745f; }
+.global-settings-sheet .modal-close-btn { min-height:40px; min-width:40px; border-radius:12px; background:#eeefe8; }
+.global-settings-sheet .settings-profile-version-shortcut { margin:0; padding:12px; background:#fffdf3; border-color:#e5ddba; gap:12px; }
+.global-settings-sheet .settings-profile-version-shortcut > div:first-child { display:flex; flex-direction:column; gap:4px; }
+.global-settings-sheet .settings-profile-version-shortcut strong { font-size:13px; color:#514b32; }
+.global-settings-sheet .settings-profile-version-shortcut > div:first-child > span { font-size:11px; color:#85806a; }
+.settings-profile-options { display:flex; gap:5px; padding:3px; border-radius:12px; background:#eeeada; }
+.settings-profile-options button { display:flex; align-items:center; justify-content:center; gap:6px; min-height:44px; min-width:70px; padding:6px 12px; border-radius:9px; color:#777361; border:1px solid transparent; }
+.settings-profile-options button[aria-pressed=true] { background:white; color:#817000; border-color:#d8cd94; box-shadow:0 2px 4px #55440009; }
+.settings-profile-options button > span { display:flex; flex-direction:column; gap:1px; font-weight:700; font-size:13px; }
+.settings-profile-options small { font-size:10px; font-weight:400; }
+.global-settings-sheet .global-settings-tabs-bar { flex-shrink:0; gap:7px; padding:0; margin:0; background:transparent; }
+.global-settings-sheet .global-settings-tab-btn { position:relative; justify-content:flex-start; min-height:60px; padding:10px; gap:9px; border:1px solid #e5e7dd; border-radius:12px; background:white; text-align:left; color:#79806d; box-shadow:none; }
+.global-settings-sheet .global-settings-tab-btn > svg { flex-shrink:0; }
+.global-settings-sheet .global-settings-tab-btn.is-active { border-color:#b5a54f; background:#fbf8e9; color:#8c791b; box-shadow:0 0 0 1px #b5a54f18; }
+.settings-category-copy { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.settings-category-copy strong { font-size:12px; line-height:1.4; color:#424a36; font-weight:600; }
+.settings-category-copy small { font-size:10px; line-height:1.4; font-weight:400; color:#8a8d7f; }
+.global-settings-sheet .global-settings-tab-btn .tab-pill-count { position:absolute; top:5px; right:6px; font-size:8px; padding:1px 4px; }
+.global-settings-sheet .modal-header-divider { margin:0; flex-shrink:0; }
+.global-settings-sheet .global-settings-content { min-height:0; padding:8px 1px 16px; gap:14px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#d1d4c6 transparent; }
+.settings-section-heading h3 { margin:0 0 3px; color:#38412d; font-size:16px; }
+.settings-section-heading p { margin:0; font-size:12px; color:#858976; }
+.global-settings-sheet .report-version-cards-grid { grid-template-columns:minmax(0,1fr); }
+.global-settings-sheet .report-version-preset-card { min-height:100px; text-align:left; }
+.global-settings-sheet .global-settings-pill-selector .pill-option { min-height:40px; }
+.global-settings-sheet .settings-footer { flex-shrink:0; padding-top:10px; border-top:1px solid #e7e8e0; display:flex; align-items:center; gap:14px; }
+.settings-saved-note { flex:1; display:flex; align-items:center; gap:6px; font-size:11px; line-height:1.5; color:#7a826d; }
+.settings-saved-note svg { flex-shrink:0; color:#758d55; }
+.global-settings-sheet .settings-footer .confirm-promotion-cta-btn { margin:0; width:112px; flex-shrink:0; border-radius:12px; min-height:44px; height:44px; font-size:14px; }
+.global-settings-sheet :is(button,select,input):focus-visible { outline:2px solid #a18b00; outline-offset:3px; }
+.global-settings-sheet:focus { outline:none; }
+@media (max-height:650px) {
+ .global-settings-sheet.select-promo-modal-sheet { gap:7px; }
+ .global-settings-sheet .global-settings-tab-btn { min-height:44px; padding:7px 10px; }
+ .settings-category-copy small { display:none; }
+ .global-settings-sheet .settings-profile-version-shortcut { padding:8px 10px; }
+}

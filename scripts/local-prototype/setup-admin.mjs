@@ -38,7 +38,10 @@ for (const file of [
   'CustomerRegistrations.jsx',
   'CustomerRegistrations.css',
   'RegistrationDetail.jsx',
+  'ProfileUpdates.jsx',
+  'components/RequestLocationMap.jsx',
 ]) {
+  mkdirSync(resolve(admin, 'src', file, '..'), { recursive: true });
   copyFileSync(
     resolve(root, 'integrations/admin', file),
     resolve(admin, 'src', file),

@@ -1,12 +1,12 @@
 import { useCustomerLanguage } from '@/context/CustomerLanguageContext';
-import Image from 'next/image';
-import { ChevronDown } from 'lucide-react';
+import { Eye } from 'lucide-react';
+import './CustomerOrderDetails.css';
 import { formatMoney, formatQuantity } from '@/lib/format-number';
 import type { ProductItem } from './AddToCartScreen';
 
 type CheckoutLine = ProductItem & { lineKey: string; quantity: number };
 
-export function CustomerCheckoutItems({ lines }: { lines: CheckoutLine[] }) {
+export function CustomerCheckoutItems({ lines, onPreview }: { lines: CheckoutLine[]; onPreview: () => void }) {
   const { t } = useCustomerLanguage();
   const subtotal = lines.reduce(
     (sum, line) => sum + line.price * line.quantity,
@@ -15,57 +15,28 @@ export function CustomerCheckoutItems({ lines }: { lines: CheckoutLine[] }) {
 
   return (
     <section
-      className="checkout-order-items"
+      className="order-detail-section"
       aria-labelledby="checkout-items-title"
     >
-      <h2 id="checkout-items-title">{t('Order Items')}</h2>
-      <ul className="checkout-item-list">
+      <div className="order-detail-section-heading">
+        <h2 id="checkout-items-title">{t('Order Items')}</h2>
+        <button type="button" className="checkout-order-preview" onClick={onPreview}><Eye size={16} aria-hidden="true" />{t('Preview')}</button>
+      </div>
+      <ul className="order-detail-lines">
         {lines.map((line) => (
-          <li className="checkout-item-card" key={line.lineKey}>
-            <div className="checkout-item-main">
-              <div className="checkout-item-image">
-                <Image
-                  unoptimized
-                  src={line.image}
-                  alt={line.name}
-                  width={64}
-                  height={64}
-                  style={{ objectFit: line.imageFit || 'contain' }}
-                />
-              </div>
-              <div className="checkout-item-info">
-                <h3>{line.name}</h3>
-                <p className="checkout-item-code">{line.code}</p>
-              </div>
-              <div className="checkout-item-price">
-                <span>
-                  {formatQuantity(line.quantity)} {t(line.unit)} × $
-                  {formatMoney(line.price)}
-                </span>
-                <strong>${formatMoney(line.quantity * line.price)}</strong>
-              </div>
+          <li key={line.lineKey}>
+            <div>
+              <h3>{line.name}</h3>
+              <p>
+                {formatQuantity(line.quantity)} {t(line.unit)} × $
+                {formatMoney(line.price)}
+              </p>
             </div>
-            {line.pack && line.unit === 'Case' && (
-              <details className="checkout-included-items">
-                <summary>
-                  <span>
-                    {t('Included Items')}{' '}
-                    <span>
-                      {t('(Per 1')} {t(line.unit)})
-                    </span>
-                  </span>
-                  <ChevronDown size={18} aria-hidden="true" />
-                </summary>
-                <div className="checkout-included-content">
-                  <span>{line.name}</span>
-                  <strong>{line.pack.replace(/^x\s*/i, '')}</strong>
-                </div>
-              </details>
-            )}
+            <strong>${formatMoney(line.quantity * line.price)}</strong>
           </li>
         ))}
       </ul>
-      <dl className="checkout-order-totals">
+      <dl className="order-detail-totals">
         <div>
           <dt>{t('Subtotal')}</dt>
           <dd>${formatMoney(subtotal)}</dd>
@@ -74,11 +45,11 @@ export function CustomerCheckoutItems({ lines }: { lines: CheckoutLine[] }) {
           <dt>{t('VAT')}</dt>
           <dd>$0.00</dd>
         </div>
-        <div className="checkout-grand-total">
+        <div className="order-detail-total">
           <dt>{t('Total USD')}</dt>
           <dd>${formatMoney(subtotal)}</dd>
         </div>
-        <div className="checkout-grand-total">
+        <div className="order-detail-total">
           <dt>{t('Total KHR')}</dt>
           <dd>៛{formatQuantity(Math.round(subtotal * 4000))}</dd>
         </div>

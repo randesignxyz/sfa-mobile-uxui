@@ -3691,8 +3691,25 @@ button.transaction-type-tag {
 }
 
 /* Tabs Bar for Global Settings */
-.global-settings-tabs-bar {
+.settings-profile-version-shortcut {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 12px;
+  margin-bottom: 10px;
+  border: 1px solid #e3dab1;
+  border-radius: 12px;
+  background: #faf7e9;
+}
+.settings-profile-version-shortcut label { font-size: 13px; font-weight: 600; color: #514b32; }
+.settings-profile-version-shortcut select { min-height: 40px; max-width: 100%; padding: 8px; border: 1px solid #d5ccaa; border-radius: 8px; background: white; color: #39372c; font-size: 13px; }
+.settings-profile-version-shortcut select:focus-visible { outline: 2px solid #b49a00; outline-offset: 2px; }
+.global-settings-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 4px;
   background: #ebebed;
@@ -3703,6 +3720,7 @@ button.transaction-type-tag {
 
 .global-settings-tab-btn {
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3716,7 +3734,7 @@ button.transaction-type-tag {
   border-radius: 9px;
   cursor: pointer;
   transition: all 0.15s ease;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .global-settings-tab-btn:hover {
@@ -5061,6 +5079,7 @@ button.transaction-type-tag {
 .customers-screen-container {
   position: absolute;
   inset: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   background: #f8f9fa;
@@ -5070,6 +5089,8 @@ button.transaction-type-tag {
 }
 
 .customers-app-header {
+  position: sticky;
+  top: 0;
   background: #ffffff;
   padding: 0 16px 10px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
@@ -5256,6 +5277,7 @@ button.transaction-type-tag {
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
   padding: 14px 16px 88px;
   display: flex;
   flex-direction: column;

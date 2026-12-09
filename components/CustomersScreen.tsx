@@ -2,6 +2,8 @@
 
 import './CustomerCard.css';
 import { getCurrentLocation } from '@/lib/current-location';
+import { customerRequest } from '@/lib/customer-api';
+import additionalCustomers from '@/lib/demo/additional-customers.json';
 import importedCustomers from '@/lib/demo/se-customers.json';
 import './CustomerDiscovery.css';
 import { CustomerDiscoveryMap } from './CustomerDiscoveryMap';
@@ -98,6 +100,13 @@ export interface Customer {
   phone2?: string;
   phone3?: string;
   status?: string;
+  contractStatus?: string;
+  contractType?: string;
+  contractCode?: string;
+  contractStart?: string;
+  contractEnd?: string;
+  contractTerm?: string;
+  budgetCode?: string;
   paymentTerm?: string;
   creditLimit?: number | null;
   vat?: number | null;
@@ -547,6 +556,7 @@ const sampleCustomers: Customer[] = [
 
 export const initialCustomers: Customer[] = [
   ...(importedCustomers as Customer[]),
+  ...(additionalCustomers as Customer[]),
   ...sampleCustomers.filter((customer) => customer.isProspect),
 ];
 
@@ -1155,6 +1165,19 @@ export function CustomersScreen({
   onTrigger15MinAlert,
   checkInStartTimes = {},
 }: CustomersScreenProps) {
+  const [sharedCustomers, setSharedCustomers] = useState<Customer[]>(initialCustomers);
+  useEffect(() => {
+    let active = true;
+    const reload = async () => {
+      try {
+        const data = await customerRequest<{ customers: Customer[] }>('customers', 'GET', undefined, 'se');
+        if (active) setSharedCustomers(initialCustomers.map(c => data.customers.find(updated => updated.id === c.id) || c));
+      } catch { /* Profile editor displays connection errors; keep the discovery list available. */ }
+    };
+    void reload();
+    const timer = window.setInterval(() => { void reload(); }, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
   const [prospectAttachments, setProspectAttachments] = useState<Record<string, ProspectAttachment[]>>({});
   const [detailCustomer, setDetailCustomer] = useState<Customer | null>(null);
   const [primaryTab, setPrimaryTab] = useState<PrimaryFilterTab>('Customers');
@@ -1196,8 +1219,8 @@ export function CustomersScreen({
   }
 
   const tabCustomers = useMemo(
-    () => initialCustomers.filter((customer) => Boolean(customer.isProspect) === (primaryTab === 'Prospect')),
-    [primaryTab],
+    () => sharedCustomers.filter((customer) => Boolean(customer.isProspect) === (primaryTab === 'Prospect')),
+    [primaryTab, sharedCustomers],
   );
   const locationOptions = tabCustomers.flatMap((customer) => customer.shippingAddresses?.length ? customer.shippingAddresses.map((address) => ({ province: address.province || customer.province || customer.region, area: address.area || customer.area, commune: address.commune || customer.commune })) : [{ province: customer.province || customer.region, area: customer.area, commune: customer.commune }]);
   const allCount = tabCustomers.length;

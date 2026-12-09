@@ -24,6 +24,7 @@ export async function customerRequest<T>(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' = 'GET',
   body?: unknown,
+  scope: 'customer' | 'se' = 'customer',
 ): Promise<T> {
   const hostname = window.location.hostname;
   if (!['127.0.0.1', 'localhost'].includes(hostname))
@@ -33,7 +34,7 @@ export async function customerRequest<T>(
     );
   let response: Response;
   try {
-    response = await fetch(`http://${hostname}:8787/api/customer/${path}`, {
+    response = await fetch(`http://${hostname}:8787/api/${scope}/${path}`, {
       method,
       credentials: 'include',
       cache: 'no-store',
@@ -59,5 +60,7 @@ export async function customerRequest<T>(
   return data as T;
 }
 export async function loadApprovedProducts() {
-  return customerRequest<{ products: ProductItem[]; topProductIds: number[] }>('products');
+  return customerRequest<{ products: ProductItem[]; topProductIds: number[] }>(
+    'products',
+  );
 }

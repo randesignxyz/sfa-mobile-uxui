@@ -343,22 +343,16 @@
 .order-reorder:hover:not(:disabled) {
   background: #fcf8e8;
 }
-.orders-confirmation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 11px;
-  background: #edf5e8;
-  color: #55753e;
-  border-radius: 10px;
-  margin-bottom: 15px;
-  font-size: 11px;
-}
-.orders-confirmation button {
-  display: flex;
-  margin-left: auto;
-  padding: 3px;
-}
+.orders-success-modal { position: fixed; inset: 0; box-sizing: border-box; width: min(340px, calc(100% - 40px)); max-height: 85dvh; margin: auto; padding: 32px 24px 24px; border: 1px solid #eeede5; border-radius: 24px; background: #fff; color: #34372c; text-align: center; box-shadow: 0 20px 70px #27281726; }
+.orders-success-modal[open] { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.orders-success-modal::backdrop { background: #22271f73; backdrop-filter: blur(3px); }
+.orders-success-close { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: #999585; }
+.orders-success-icon { display: grid; place-items: center; width: 76px; height: 76px; border: 8px solid #f3faf5; border-radius: 50%; background: #e4f4e9; color: #399365; }
+.orders-success-modal h2 { margin: 0; font-size: 21px; font-weight: 650; line-height: 1.5; text-wrap: balance; }
+.orders-success-reference { display: flex; flex-direction: column; gap: 6px; margin: 0 0 4px; color: #99917c; font-size: 12px; line-height: 1.6; }
+.orders-success-reference strong { color: #5c5745; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.orders-success-modal .shop-primary { min-height: 46px; }
+.customer-orders-header h1:focus { outline: none; }
 .orders-empty {
   display: flex;
   flex-direction: column;

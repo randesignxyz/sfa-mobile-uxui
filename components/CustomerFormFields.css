@@ -6,7 +6,7 @@
   font-size: 12px;
   line-height: 20px;
 }
-.customer-store .shop-form :is(input, textarea) {
+.customer-store .shop-form :is(input, textarea, select) {
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -29,7 +29,7 @@
   color: #a09f90;
   opacity: 1;
 }
-.customer-store .shop-form :is(input, textarea):focus-visible {
+.customer-store .shop-form :is(input, textarea, select):focus-visible {
   outline: none;
   border-color: #a18b00;
   box-shadow: 0 0 0 3px #a18b001a;
@@ -91,5 +91,5 @@
 }
 .customer-store .shop-search > svg { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .customer-store .shop-form :is(input, textarea) { transition: none; }
+  .customer-store .shop-form :is(input, textarea, select) { transition: none; }
 }

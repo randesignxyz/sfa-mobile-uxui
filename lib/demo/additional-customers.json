@@ -1,0 +1,84 @@
+[
+  {
+    "id": "demo-C000051",
+    "code": "C000051",
+    "name": "Bun Ly",
+    "khmerName": "ប៊ុន លី",
+    "phone": "011 741377",
+    "type": "Direct",
+    "source": "reference-image",
+    "shippingAddresses": [
+      {
+        "id": "C000051-shipping-0",
+        "label": "S01-Bun Ly",
+        "address": "611, 611, 107, Ta Khmao, Ta Khmao, Ta Khmau, Kandal",
+        "isDefault": true,
+        "province": "Kandal",
+        "area": "Ta Khmau",
+        "commune": "Ta Khmao"
+      }
+    ],
+    "billingAddresses": [
+      {
+        "id": "C000051-billing-0",
+        "label": "B01-Bun Ly",
+        "account": "Billing",
+        "address": "Ta Khmao, Ta Khmau, Kandal",
+        "province": "Kandal",
+        "area": "Ta Khmau",
+        "commune": "Ta Khmao"
+      }
+    ],
+    "ownerEnglish": "Bun Ly",
+    "outletType": "Mini-Wholesale",
+    "channel": "General Trade",
+    "subChannel": "Wholesale",
+    "paymentTerm": "COD",
+    "contractStatus": "ACTIVE",
+    "contractType": "Display-Space",
+    "contractCode": "OFLT-2026-000168",
+    "contractStart": "2026-01-01",
+    "contractEnd": "2026-12-31",
+    "budgetCode": "SD-MER02-VT",
+    "address": "611, 611, 107, Ta Khmao, Ta Khmao, Ta Khmau, Kandal",
+    "province": "Kandal",
+    "area": "Ta Khmau",
+    "commune": "Ta Khmao"
+  },
+  {
+    "id": "demo-C002804",
+    "code": "C002804",
+    "name": "Chan Channa",
+    "khmerName": "ចាន់ ចាន់ណា",
+    "phone": "099 893313",
+    "type": "Direct",
+    "source": "reference-image",
+    "shippingAddresses": [
+      {
+        "id": "C002804-shipping-0",
+        "label": "Shipping address",
+        "address": "",
+        "isDefault": true
+      }
+    ],
+    "billingAddresses": []
+  },
+  {
+    "id": "demo-L901155",
+    "code": "L901155",
+    "name": "Chan Ra (Duplicate)",
+    "khmerName": "ចាន់រ៉ា",
+    "phone": "012 552975",
+    "type": "Indirect",
+    "source": "reference-image",
+    "shippingAddresses": [
+      {
+        "id": "L901155-shipping-0",
+        "label": "Shipping address",
+        "address": "",
+        "isDefault": true
+      }
+    ],
+    "billingAddresses": []
+  }
+]

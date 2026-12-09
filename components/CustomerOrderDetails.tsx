@@ -11,6 +11,7 @@ import {
   StickyNote,
 } from 'lucide-react';
 import { formatMoney, formatQuantity } from '@/lib/format-number';
+import { formatDeliveryTime } from '@/lib/delivery-time.mjs';
 import type { CustomerOrder } from './CustomerOrders';
 
 const formatDate = (value?: string) => {
@@ -110,7 +111,7 @@ export function CustomerOrderDetails({
                 <Clock3 size={15} aria-hidden="true" />{' '}
                 {t('Delivery Time')}{' '}
               </dt>
-              <dd>{order.deliveryTime || t('Not set')}</dd>
+              <dd>{order.deliveryTime ? formatDeliveryTime(order.deliveryTime) : t('Not set')}</dd>
             </div>
             {order.notes && (
               <div className="order-detail-notes">

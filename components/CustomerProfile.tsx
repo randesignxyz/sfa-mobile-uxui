@@ -186,39 +186,20 @@ export function CustomerProfile({
             </>
           ) : (
             <>
-              {active && (
-                <CustomerLocationPicker
-                  value={draft.location}
-                  onChange={(point) =>
-                    setDraft((current) => ({
-                      ...current,
-                      location: point,
-                      address:
-                        !current.address.trim() ||
-                        current.address ===
-                          `${current.location?.lat.toFixed(6)}, ${current.location?.lng.toFixed(6)}`
-                          ? `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`
-                          : current.address,
-                    }))
-                  }
-                />
-              )}
-              <label>
-                {t('Address details')}{' '}
-                <textarea
-                  required
-                  autoComplete="street-address"
-                  maxLength={500}
-                  placeholder={t('House, street, area and city')}
-                  value={draft.address}
-                  onChange={(e) =>
-                    setDraft((current) => ({
-                      ...current,
-                      address: e.target.value,
-                    }))
-                  }
-                />
-              </label>
+              <CustomerLocationPicker
+                value={draft.location}
+                hideAddressField
+                onAddressChange={(address) =>
+                  setDraft((current) => ({ ...current, address }))
+                }
+                onChange={(point) =>
+                  setDraft((current) => ({
+                    ...current,
+                    location: point,
+                    address: `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`,
+                  }))
+                }
+              />
             </>
           )}
           {saveError && (

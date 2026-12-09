@@ -2,14 +2,14 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 const mobilePath = new URL('../../lib/demo/se-customers.json', import.meta.url);
 const adminPath = new URL('../../work/sfa-backend-uxui/src/data/customers.json', import.meta.url);
-const imported = JSON.parse(readFileSync(mobilePath, 'utf8'));
+const imported = [...JSON.parse(readFileSync(mobilePath, 'utf8')), ...JSON.parse(readFileSync(new URL('../../lib/demo/additional-customers.json', import.meta.url), 'utf8'))];
 const existing = JSON.parse(readFileSync(adminPath, 'utf8'));
 const adminCustomers = imported.map((customer) => ({
   code: customer.code,
   shop: customer.name,
   shopKh: customer.khmerName,
   type: customer.type,
-  status: customer.status,
+  status: customer.status || 'Active',
   contact: customer.contactEnglish,
   phone: customer.phone,
   channel: customer.channel,
@@ -20,12 +20,12 @@ const adminCustomers = imported.map((customer) => ({
   photoIsDemo: customer.photoIsDemo,
   addresses: [...customer.billingAddresses, ...customer.shippingAddresses].map((address) => ({
     id: address.id,
-    account: address.account,
+    account: address.account || (customer.billingAddresses.includes(address) ? 'Billing' : 'Shipping'),
     label: address.label,
     province: address.province,
-    latitude: address.coordinates.lat,
-    longitude: address.coordinates.lng,
-    fields: Object.fromEntries(Object.entries(address.sourceFields).map(([key, value]) => [key, value ?? ''])),
+    latitude: address.coordinates?.lat ?? null,
+    longitude: address.coordinates?.lng ?? null,
+    fields: Object.fromEntries(Object.entries(address.sourceFields || { 'Customer Code': customer.code, 'Business Name': customer.name, 'Phone1': customer.phone, 'Owner Name': customer.ownerEnglish || '', 'Full address': address.address, 'Payment Term': customer.paymentTerm || '', 'Main Channel': customer.channel || '', 'Sub Channel': customer.subChannel || '', 'Outlet Type': customer.outletType || '' }).map(([key, value]) => [key, value ?? ''])),
   })),
 }));
 const importedCodes = new Set(adminCustomers.map((customer) => customer.code));

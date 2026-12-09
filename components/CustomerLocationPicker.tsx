@@ -270,8 +270,8 @@ export function CustomerLocationPicker({
         </div>
       )}
       {value && (
-        <p className="customer-location-coordinates">
-          {t('Selected:')} {value.lat.toFixed(6)}, {value.lng.toFixed(6)}
+        <p className="customer-location-coordinates" aria-live="polite" aria-atomic="true">
+          {t('Latitude')}: {value.lat.toFixed(6)} · {t('Longitude')}: {value.lng.toFixed(6)}
         </p>
       )}
     </fieldset>

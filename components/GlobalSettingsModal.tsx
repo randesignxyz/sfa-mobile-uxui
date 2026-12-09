@@ -1,7 +1,22 @@
 'use client';
 
-import React from 'react';
-import { useSettings, PROMO_CATALOG_TYPES } from '@/context/SettingsContext';
+import './GlobalSettingsModal.css';
+import React, { useEffect, useRef } from 'react';
+import {
+  UserRound,
+  Gift,
+  ChartNoAxesCombined,
+  ShoppingCart,
+  Navigation,
+  Smartphone,
+  Check,
+  CheckCircle2,
+} from 'lucide-react';
+import {
+  useSettings,
+  PROMO_CATALOG_TYPES,
+  type GlobalSettingsTab,
+} from '@/context/SettingsContext';
 import { TransactionTypeTag } from '@/components/ui/transaction-type-tag';
 import { PromoDetailTab } from '@/components/CartScreen';
 import { CUSTOMER_NAVIGATION_ITEMS } from '@/lib/customer-navigation';
@@ -16,6 +31,8 @@ export function GlobalSettingsModal() {
     setReportSettings,
     setReportVersion,
     resetReportSettings,
+    customerProfileVersion,
+    setCustomerProfileVersion,
     customerNavVisibility,
     setCustomerNavVisibility,
     resetCustomerNavigation,
@@ -33,8 +50,98 @@ export function GlobalSettingsModal() {
     setDefaultUom,
     enableNotifications,
     setEnableNotifications,
-    resetAllSettings,
   } = useSettings();
+
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isGlobalSettingsOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    sheetRef.current?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setIsGlobalSettingsOpen(false);
+      }
+      if (event.key === 'Tab') {
+        const controls = Array.from(
+          sheetRef.current?.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), select:not(:disabled), input:not(:disabled), [tabindex="0"]',
+          ) || [],
+        ).filter((node) => node.getClientRects().length > 0);
+        const first = controls[0],
+          last = controls[controls.length - 1];
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === sheetRef.current)
+        ) {
+          event.preventDefault();
+          last?.focus();
+        } else if (
+          !event.shiftKey &&
+          (document.activeElement === last ||
+            document.activeElement === sheetRef.current)
+        ) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    document.addEventListener('keydown', keyboard);
+    return () => {
+      document.removeEventListener('keydown', keyboard);
+      previousFocus?.focus();
+    };
+  }, [isGlobalSettingsOpen, setIsGlobalSettingsOpen]);
+  const categories: {
+    id: GlobalSettingsTab;
+    title: string;
+    description: string;
+    icon: typeof UserRound;
+    badge?: string;
+  }[] = [
+    {
+      id: 'customer-profile',
+      title: 'Customer profile',
+      description: 'SE layouts & versions',
+      icon: UserRound,
+      badge: customerProfileVersion.toUpperCase(),
+    },
+    {
+      id: 'navigation',
+      title: 'Shop navigation',
+      description: 'Visible bottom tabs',
+      icon: Navigation,
+    },
+    {
+      id: 'promotions',
+      title: 'Promotions',
+      description: 'Offers & promotion types',
+      icon: Gift,
+    },
+    {
+      id: 'reports',
+      title: 'Reports',
+      description: 'Dashboard appearance',
+      icon: ChartNoAxesCombined,
+      badge: reportSettings.version.toUpperCase(),
+    },
+    {
+      id: 'order',
+      title: 'Order preferences',
+      description: 'Units & notifications',
+      icon: ShoppingCart,
+    },
+    {
+      id: 'device',
+      title: 'Device preview',
+      description: 'Screen size & orientation',
+      icon: Smartphone,
+    },
+  ];
+  const activeCategory = categories.find(
+    (category) => category.id === activeSettingsTab,
+  )!;
 
   if (!isGlobalSettingsOpen) return null;
 
@@ -46,17 +153,25 @@ export function GlobalSettingsModal() {
       <div
         className="select-promo-modal-sheet global-settings-sheet"
         onClick={(e) => e.stopPropagation()}
+        ref={sheetRef}
+        tabIndex={-1}
         role="dialog"
-        aria-label="Global Settings"
+        aria-modal="true"
+        aria-labelledby="global-settings-title"
       >
         <div className="sheet-drag-handle" />
 
         {/* Modal Header */}
         <div className="global-settings-header">
           <div className="global-settings-header-left">
-            <h2 className="global-settings-title-text">Global Settings</h2>
+            <h2
+              id="global-settings-title"
+              className="global-settings-title-text"
+            >
+              Settings
+            </h2>
             <span className="global-settings-sub-text">
-              Customize your app and demo settings
+              Choose how your workspace looks and works.
             </span>
           </div>
 
@@ -69,15 +184,22 @@ export function GlobalSettingsModal() {
                   resetPromoSettings();
                 } else if (activeSettingsTab === 'reports') {
                   resetReportSettings();
+                } else if (activeSettingsTab === 'customer-profile') {
+                  setCustomerProfileVersion('v2');
                 } else if (activeSettingsTab === 'navigation') {
                   resetCustomerNavigation();
-                } else {
-                  resetAllSettings();
+                } else if (activeSettingsTab === 'order') {
+                  setAutoPromotions(true);
+                  setDefaultUom('Case');
+                  setEnableNotifications(true);
+                } else if (activeSettingsTab === 'device') {
+                  setDeviceModel('iphone-16-pro-max');
+                  setIsLandscape(false);
                 }
               }}
               title="Reset current settings to default"
             >
-              Reset
+              Reset section
             </button>
 
             <button
@@ -103,82 +225,149 @@ export function GlobalSettingsModal() {
           </div>
         </div>
 
-        {/* Navigation Tabs Bar */}
+        <div className="settings-profile-version-shortcut">
+          <div>
+            <strong>SE customer profile</strong>
+            <span>Choose your preferred layout</span>
+          </div>
+          <div
+            className="settings-profile-options"
+            role="group"
+            aria-label="SE customer profile version"
+          >
+            {(['v1', 'v2'] as const).map((version) => (
+              <button
+                type="button"
+                key={version}
+                aria-pressed={customerProfileVersion === version}
+                onClick={() => setCustomerProfileVersion(version)}
+              >
+                {customerProfileVersion === version && (
+                  <Check size={14} aria-hidden="true" />
+                )}
+                <span>
+                  {version.toUpperCase()}
+                  <small>{version === 'v1' ? 'Classic' : 'Tabbed'}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
         <div
           className="global-settings-tabs-bar"
           role="tablist"
           aria-label="Settings categories"
+          onKeyDown={(event) => {
+            const index = categories.findIndex(
+              (category) => category.id === activeSettingsTab,
+            );
+            const next =
+              event.key === 'ArrowRight'
+                ? (index + 1) % categories.length
+                : event.key === 'ArrowLeft'
+                  ? (index + categories.length - 1) % categories.length
+                  : event.key === 'Home'
+                    ? 0
+                    : event.key === 'End'
+                      ? categories.length - 1
+                      : -1;
+            if (next < 0) return;
+            event.preventDefault();
+            setActiveSettingsTab(categories[next].id);
+            event.currentTarget
+              .querySelectorAll<HTMLButtonElement>('[role="tab"]')
+              [next]?.focus();
+          }}
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === 'promotions'}
-            className={`global-settings-tab-btn ${
-              activeSettingsTab === 'promotions' ? 'is-active' : ''
-            }`}
-            onClick={() => setActiveSettingsTab('promotions')}
-          >
-            Promotions
-            <span className="tab-pill-count">{visibleCategories.length}/2</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === 'reports'}
-            className={`global-settings-tab-btn ${
-              activeSettingsTab === 'reports' ? 'is-active' : ''
-            }`}
-            onClick={() => setActiveSettingsTab('reports')}
-          >
-            Reports
-            <span className="tab-pill-count">
-              {reportSettings.version.toUpperCase()}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === 'order'}
-            className={`global-settings-tab-btn ${
-              activeSettingsTab === 'order' ? 'is-active' : ''
-            }`}
-            onClick={() => setActiveSettingsTab('order')}
-          >
-            Order Rules
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === 'navigation'}
-            className={`global-settings-tab-btn ${activeSettingsTab === 'navigation' ? 'is-active' : ''}`}
-            onClick={() => setActiveSettingsTab('navigation')}
-          >
-            Navigation
-            <span className="tab-pill-count">
-              {Object.values(customerNavVisibility).filter(Boolean).length}/4
-            </span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeSettingsTab === 'device'}
-            className={`global-settings-tab-btn ${
-              activeSettingsTab === 'device' ? 'is-active' : ''
-            }`}
-            onClick={() => setActiveSettingsTab('device')}
-          >
-            Device & Frame
-          </button>
+          {categories.map((category) => (
+            <button
+              type="button"
+              role="tab"
+              id={`settings-tab-${category.id}`}
+              aria-controls="settings-active-panel"
+              aria-selected={activeSettingsTab === category.id}
+              tabIndex={activeSettingsTab === category.id ? 0 : -1}
+              key={category.id}
+              className={`global-settings-tab-btn ${activeSettingsTab === category.id ? 'is-active' : ''}`}
+              onClick={() => setActiveSettingsTab(category.id)}
+            >
+              <category.icon size={18} aria-hidden="true" />
+              <span className="settings-category-copy">
+                <strong>{category.title}</strong>
+                <small>{category.description}</small>
+              </span>
+              {category.badge && (
+                <span className="tab-pill-count">{category.badge}</span>
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="modal-header-divider" />
 
         {/* Modal Body Content */}
-        <div className="global-settings-content">
+        <div
+          className="global-settings-content"
+          id="settings-active-panel"
+          role="tabpanel"
+          aria-labelledby={`settings-tab-${activeSettingsTab}`}
+          key={activeSettingsTab}
+        >
+          <div className="settings-section-heading">
+            <h3>{activeCategory.title}</h3>
+            <p>{activeCategory.description}</p>
+          </div>
+          {activeSettingsTab === 'customer-profile' && (
+            <div className="global-settings-section-container">
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">
+                    SE CUSTOMER PROFILE
+                  </span>
+                  <span className="promo-settings-badge">
+                    {customerProfileVersion.toUpperCase()} active
+                  </span>
+                </div>
+                <div className="report-version-cards-grid">
+                  <button
+                    type="button"
+                    className={`report-version-preset-card ${customerProfileVersion === 'v2' ? 'is-selected' : ''}`}
+                    aria-pressed={customerProfileVersion === 'v2'}
+                    onClick={() => setCustomerProfileVersion('v2')}
+                  >
+                    <div className="version-preset-header">
+                      <span className="version-preset-name">
+                        Version 2 · Current profile
+                      </span>
+                      <span className="version-preset-badge v2">
+                        {customerProfileVersion === 'v2' ? 'Active' : 'V2'}
+                      </span>
+                    </div>
+                    <p className="version-preset-desc">
+                      Overview, addresses, photos and attachments, with field
+                      updates and map pin requests.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    className={`report-version-preset-card ${customerProfileVersion === 'v1' ? 'is-selected' : ''}`}
+                    aria-pressed={customerProfileVersion === 'v1'}
+                    onClick={() => setCustomerProfileVersion('v1')}
+                  >
+                    <div className="version-preset-header">
+                      <span className="version-preset-name">
+                        Version 1 · Old layout
+                      </span>
+                    </div>
+                    <p className="version-preset-desc">
+                      Classic General Information layout with contract details
+                      and Default, Billing and Shipping address cards.
+                    </p>
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
           {activeSettingsTab === 'navigation' && (
             <div className="global-settings-section-container">
               <section className="promo-settings-section">
@@ -939,7 +1128,11 @@ export function GlobalSettingsModal() {
         </div>
 
         {/* Footer CTA */}
-        <div className="promo-settings-footer">
+        <div className="promo-settings-footer settings-footer">
+          <span className="settings-saved-note">
+            <CheckCircle2 size={15} aria-hidden="true" />
+            Changes apply immediately
+          </span>
           <button
             type="button"
             className="confirm-promotion-cta-btn"

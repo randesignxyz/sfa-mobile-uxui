@@ -138,6 +138,7 @@ export type GlobalSettingsTab =
   | 'order'
   | 'reports'
   | 'navigation'
+  | 'customer-profile'
   | 'device';
 
 export interface SettingsContextType {
@@ -155,6 +156,9 @@ export interface SettingsContextType {
   >;
   setReportVersion: (version: ReportUiVersion) => void;
   resetReportSettings: () => void;
+
+  customerProfileVersion: 'v1' | 'v2';
+  setCustomerProfileVersion: (version: 'v1' | 'v2') => void;
 
   customerNavVisibility: CustomerNavigationVisibility;
   setCustomerNavVisibility: React.Dispatch<
@@ -345,6 +349,24 @@ export function SettingsProvider({
   const resetCustomerNavigation = () =>
     setCustomerNavVisibility(DEFAULT_CUSTOMER_NAVIGATION);
 
+  const [customerProfileVersion, setCustomerProfileVersion] = useState<'v1' | 'v2'>('v2');
+  const [profileVersionLoaded, setProfileVersionLoaded] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem('sfa_se_customer_profile_version');
+        setCustomerProfileVersion(saved === 'v1' ? 'v1' : 'v2');
+      } catch { /* Use the current layout when storage is unavailable. */ }
+      setProfileVersionLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!profileVersionLoaded) return;
+    try { localStorage.setItem('sfa_se_customer_profile_version', customerProfileVersion); }
+    catch { /* The layout still works when storage is unavailable. */ }
+  }, [customerProfileVersion, profileVersionLoaded]);
+
   // Modal UI state
   const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] =
@@ -382,6 +404,7 @@ export function SettingsProvider({
     setPromoSettings(DEFAULT_PROMO_SETTINGS);
     setReportSettings(DEFAULT_REPORT_SETTINGS);
     resetCustomerNavigation();
+    setCustomerProfileVersion('v2');
     setAutoPromotions(true);
     setDefaultUom('Case');
     setEnableNotifications(true);
@@ -416,6 +439,8 @@ export function SettingsProvider({
         setReportSettings,
         setReportVersion,
         resetReportSettings,
+        customerProfileVersion,
+        setCustomerProfileVersion,
         customerNavVisibility,
         setCustomerNavVisibility,
         resetCustomerNavigation,

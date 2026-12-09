@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Select location</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<style>html,body,#map{height:100%;margin:0}body{font:13px system-ui;background:#f3f2eb}.pin{width:18px;height:18px;border:3px solid white;background:#b49a00;border-radius:50%;box-shadow:0 2px 8px #0005}.leaflet-control-attribution{font-size:9px}</style></head><body><div id="map" aria-label="Tap to select location"></div>
+<style>html,body,#map{height:100%;margin:0}body{font:13px system-ui;background:#f3f2eb}.pin{display:block;width:32px;height:40px;overflow:visible;filter:drop-shadow(0 2px 3px #0005)}.leaflet-control-attribution{font-size:9px}</style></head><body><div id="map" aria-label="Tap to select location"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 const send = data => parent.postMessage(data, location.origin);
@@ -12,7 +12,7 @@ const preview=params.get('preview')==='1';
 const map=L.map('map',{zoomControl:!preview,dragging:!preview,scrollWheelZoom:!preview,doubleClickZoom:!preview,touchZoom:!preview,keyboard:!preview,boxZoom:!preview}).setView([11.5564,104.9282],12);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(map);
 let marker;
-const select=(point,notify)=>{if(!marker){marker=L.marker(point,{draggable:!preview,icon:L.divIcon({className:'',html:'<div class="pin"></div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);marker.on('dragend',()=>{const p=marker.getLatLng();send({type:'location-picked',lat:p.lat,lng:p.lng})});}else marker.setLatLng(point);if(notify)send({type:'location-picked',lat:point.lat,lng:point.lng});};
+const select=(point,notify)=>{if(!marker){marker=L.marker(point,{draggable:!preview,icon:L.divIcon({className:'',html:'<svg class="pin" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M16 38S2 24 2 16a14 14 0 0 1 28 0c0 8-14 22-14 22Z" fill="#b49a00" stroke="white" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="16" r="5" fill="white"/></svg>',iconSize:[32,40],iconAnchor:[16,38]})}).addTo(map);marker.on('dragend',()=>{const p=marker.getLatLng();send({type:'location-picked',lat:p.lat,lng:p.lng})});}else marker.setLatLng(point);if(notify)send({type:'location-picked',lat:point.lat,lng:point.lng});};
 if(!preview)map.on('click',e=>select(e.latlng,true));
 if(preview){const lat=Number(params.get('lat')),lng=Number(params.get('lng'));if(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180){select({lat,lng},false);map.setView([lat,lng],15);}}
 window.addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;if(e.data?.type==='map-connect'){send({type:'location-map-ready'});return;}if(e.data?.type!=='set-location')return;const{lat,lng}=e.data;if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;select({lat,lng},false);map.invalidateSize();map.setView([lat,lng],16);});

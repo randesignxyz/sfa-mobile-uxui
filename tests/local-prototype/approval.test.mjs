@@ -419,6 +419,10 @@ test('delivery schedule validates dates, times, location and notes', async (t) =
     { deliveryDate: '2000-01-01' },
     { deliveryTime: '25:00' },
     { deliveryTime: '' },
+    { deliveryTime: '16:00-25:00' },
+    { deliveryTime: '16:00-15:00' },
+    { deliveryTime: '16:00-16:00' },
+    { deliveryTime: '16:00-18:00' },
     { notes: 'a'.repeat(1001) },
     { deliveryLocation: { lat: 100, lng: 104 } },
   ]) {
@@ -448,4 +452,120 @@ test('delivery schedule validates dates, times, location and notes', async (t) =
   assert.equal(saved.deliveryTime, delivery.deliveryTime);
   assert.equal(saved.notes, delivery.notes);
   assert.deepEqual(saved.deliveryLocation, delivery.deliveryLocation);
+  for (const deliveryTime of ['16:00', '16:00-17:00', '23:00-00:00']) {
+    const windowOrder = await request('/api/customer/orders', 'POST', { ...delivery, deliveryTime }, result.cookie);
+    assert.equal(windowOrder.status, 201);
+    const stored = (await request('/api/customer/orders', 'GET', undefined, result.cookie)).data.orders.find((order) => order.id === windowOrder.data.order.id);
+    assert.equal(stored.deliveryTime, deliveryTime);
+    assert.equal(stored.deliveryDate, delivery.deliveryDate);
+  }
+});
+
+test('SE shipping requests persist, require admin review, and update only the selected address', async (t) => {
+  const { request, admin, dataDir } = await fixture(t);
+  const customers = (await request('/api/se/customers')).data.customers;
+  const account = customers.find(c => c.shippingAddresses?.length > 1);
+  assert.ok(account);
+  const address = account.shippingAddresses[1];
+  const proposal = {
+    customerId: account.id, shippingAddressId: address.id,
+    changes: { address: 'Verified shipping pin address', latitude: '11.61', longitude: '104.91' },
+    previous: { address: 'forged previous' }, reason: 'Shop moved to the next street',
+  };
+  const result = await request('/api/se/profile-updates', 'POST', proposal);
+  assert.equal(result.status, 201);
+  assert.equal(result.data.request.previous.address, address.address);
+  assert.equal(result.data.request.status, 'pending');
+  assert.equal((await request('/api/se/profile-updates', 'POST', proposal)).status, 409);
+  assert.equal((await request('/api/admin/profile-updates')).status, 401);
+  const cookie = await admin();
+  const list = await request('/api/admin/profile-updates', 'GET', undefined, cookie);
+  assert.equal(list.data.requests[0].id, result.data.request.id);
+  const before = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.deepEqual(before, account);
+  const path = `/api/admin/profile-updates/${result.data.request.id}/review`;
+  const approved = await request(path, 'POST', { status: 'approved' }, cookie);
+  assert.equal(approved.status, 200);
+  const updated = approved.data.customer;
+  assert.equal(updated.shippingAddresses[1].address, proposal.changes.address);
+  assert.deepEqual(updated.shippingAddresses[1].coordinates, { lat: 11.61, lng: 104.91 });
+  assert.deepEqual(updated.shippingAddresses[0], account.shippingAddresses[0]);
+  assert.equal((await request(path, 'POST', { status: 'approved' }, cookie)).status, 409);
+  const disk = JSON.parse(readFileSync(join(dataDir, 'registrations.json'), 'utf8'));
+  assert.equal(disk.profileUpdates[0].status, 'approved');
+  assert.equal(disk.masterCustomers.find(c => c.id === account.id).shippingAddresses[1].address, proposal.changes.address);
+  const mobile = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.deepEqual(mobile, updated);
+});
+
+test('SE rejects invalid shipping requests and rejected updates preserve customer data', async (t) => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers[0];
+  const proposal = { customerId: account.id, shippingAddressId: account.shippingAddresses[0].id,
+    changes: { latitude: '12', longitude: '105' }, reason: 'Correct delivery pin' };
+  assert.equal((await request('/api/se/profile-updates', 'POST', { ...proposal, shippingAddressId: 'missing' })).status, 400);
+  assert.equal((await request('/api/se/profile-updates', 'POST', { ...proposal, changes: { latitude: '91', longitude: '105' } })).status, 400);
+  assert.equal((await request('/api/se/profile-updates', 'POST', { ...proposal, changes: { latitude: '12' } })).status, 400);
+  assert.equal((await request('/api/se/profile-updates', 'POST', { ...proposal, changes: { status: 'approved' } })).status, 400);
+  const result = await request('/api/se/profile-updates', 'POST', proposal);
+  assert.equal(result.status, 201);
+  const path = `/api/admin/profile-updates/${result.data.request.id}/review`;
+  const cookie = await admin();
+  assert.equal((await request(path, 'POST', { status: 'rejected' }, cookie)).status, 400);
+  assert.equal((await request(path, 'POST', { status: 'rejected', reason: 'Please verify with the shop owner.' }, cookie)).status, 200);
+  const current = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.deepEqual(current, account);
+  assert.equal((await request('/api/se/profile-updates', 'POST', proposal)).status, 201);
+});
+
+test('independent pending fields and shipping sites can be requested and reviewed separately', async t => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers.find(c => c.shippingAddresses?.length > 1);
+  const submit = (changes, shippingAddressId) => request('/api/se/profile-updates', 'POST', {
+    customerId: account.id, changes, shippingAddressId, reason: 'Verified correction',
+  });
+  const first = await submit({ latitude: '11.61', longitude: '104.91' }, account.shippingAddresses[0].id);
+  assert.equal(first.status, 201);
+  const owner = await submit({ ownerEnglish: 'Corrected Owner' });
+  assert.equal(owner.status, 201);
+  assert.equal((await submit({ ownerKhmer: 'ម្ចាស់' })).status, 201);
+  const secondSite = await submit({ latitude: '11.62', longitude: '104.92' }, account.shippingAddresses[1].id);
+  assert.equal(secondSite.status, 201);
+  assert.equal((await submit({ ownerEnglish: 'Another owner' })).status, 409);
+  assert.equal((await submit({ address: 'Duplicate site edit' }, account.shippingAddresses[0].id)).status, 409);
+  const cookie = await admin();
+  for (const result of [owner, secondSite, first]) {
+    assert.equal((await request(`/api/admin/profile-updates/${result.data.request.id}/review`, 'POST', { status: 'approved' }, cookie)).status, 200);
+  }
+  const updated = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.equal(updated.ownerEnglish, 'Corrected Owner');
+  assert.deepEqual(updated.shippingAddresses[0].coordinates, { lat: 11.61, lng: 104.91 });
+  assert.deepEqual(updated.shippingAddresses[1].coordinates, { lat: 11.62, lng: 104.92 });
+  assert.equal((await submit({ ownerEnglish: 'Next owner' })).status, 201);
+});
+
+test('admin can approve an adjusted pin while preserving the original mobile request', async t => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers[0];
+  const address = account.shippingAddresses[0];
+  const proposal = { customerId: account.id, shippingAddressId: address.id,
+    changes: { address: 'Mobile selected address', latitude: '11.61', longitude: '104.91' }, reason: 'Correct shipping point' };
+  const submitted = await request('/api/se/profile-updates', 'POST', proposal);
+  assert.equal(submitted.status, 201);
+  const path = `/api/admin/profile-updates/${submitted.data.request.id}/review`;
+  const cookie = await admin();
+  assert.equal((await request(path, 'POST', { status: 'approved', location: { lat: 95, lng: 104 } }, cookie)).status, 400);
+  assert.equal((await request(path, 'POST', { status: 'approved', location: { lat: '11', lng: 104 } }, cookie)).status, 400);
+  assert.equal((await request(path, 'POST', { status: 'rejected', reason: 'Invalid pin', location: { lat: 11, lng: 104 } }, cookie)).status, 400);
+  const approved = await request(path, 'POST', { status: 'approved', location: { lat: 11.62, lng: 104.92 } }, cookie);
+  assert.equal(approved.status, 200);
+  assert.deepEqual(approved.data.request.changes, proposal.changes);
+  assert.equal(approved.data.request.adminAdjustedLocation, true);
+  assert.equal(approved.data.request.appliedChanges.latitude, '11.62');
+  const saved = approved.data.customer.shippingAddresses.find(a => a.id === address.id);
+  assert.deepEqual(saved.coordinates, { lat: 11.62, lng: 104.92 });
+  assert.equal(saved.address, '11.620000, 104.920000');
+  assert.equal(approved.data.request.previous.address, address.address);
+  const mobile = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.deepEqual(mobile.shippingAddresses.find(a => a.id === address.id).coordinates, saved.coordinates);
 });

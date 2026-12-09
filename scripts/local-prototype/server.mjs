@@ -1,4 +1,5 @@
 import { topAreaProducts } from './area-sales.mjs';
+import { parseDeliveryTime } from '../../lib/delivery-time.mjs';
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
@@ -10,6 +11,8 @@ import {
 } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import additionalCustomers from '../../lib/demo/additional-customers.json' with { type: 'json' };
+import seCustomers from '../../lib/demo/se-customers.json' with { type: 'json' };
 import products from '../../lib/products.json' with { type: 'json' };
 
 const sessionTTL = 6 * 60 * 60 * 1000;
@@ -63,6 +66,22 @@ export function createPrototypeServer({
   let database = existsSync(databasePath)
     ? JSON.parse(readFileSync(databasePath, 'utf8'))
     : { customers: [], orders: [] };
+  database.masterCustomers ||= structuredClone(seCustomers);
+  for (const account of additionalCustomers) {
+    const existing = database.masterCustomers.find(c => c.id === account.id);
+    if (!existing) database.masterCustomers.push(structuredClone(account));
+    else if (account.code === 'C000051' && !existing.referenceProfileDetailsLoaded) {
+      const merged = { ...account, ...existing, referenceProfileDetailsLoaded: true };
+      for (const [key, value] of Object.entries(account)) if (existing[key] === undefined || existing[key] === '') merged[key] = structuredClone(value);
+      merged.shippingAddresses = (existing.shippingAddresses || account.shippingAddresses).map(address => {
+        const supplied = account.shippingAddresses.find(a => a.id === address.id);
+        return supplied ? { ...supplied, ...address, label: address.label === 'Shipping address' ? supplied.label : address.label, address: address.address || supplied.address } : address;
+      });
+      if (!existing.billingAddresses?.length) merged.billingAddresses = structuredClone(account.billingAddresses);
+      database.masterCustomers = database.masterCustomers.map(c => c.id === account.id ? merged : c);
+    }
+  }
+  database.profileUpdates ||= [];
   const sessions = new Map();
   const attempts = new Map();
   const save = (next) => {
@@ -221,6 +240,62 @@ export function createPrototypeServer({
       }
       if (path === '/health' && req.method === 'GET')
         return reply(200, { ok: true, mode: 'local-prototype' });
+      if (path.startsWith('/api/se/')) {
+        if (!['http://127.0.0.1:3000', 'http://localhost:3000'].includes(origin))
+          fail(403, 'Open the local mobile app to submit an update.');
+        // The SE demo has no login; this route is restricted to the local mobile origin.
+        if (path === '/api/se/customers' && req.method === 'GET')
+          return reply(200, { customers: database.masterCustomers });
+        if (path === '/api/se/profile-updates' && req.method === 'GET')
+          return reply(200, { requests: database.profileUpdates });
+        if (path === '/api/se/profile-updates' && req.method === 'POST') {
+          const account = database.masterCustomers.find(c => c.id === body.customerId);
+          if (!account) fail(404, 'Customer not found.');
+          const reason = text(body.reason, 1000, 'reason');
+          const changes = {}, previous = {};
+          const allowed = ['phone', 'ownerEnglish', 'ownerKhmer', 'address', 'latitude', 'longitude'];
+          if (!body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) || Object.keys(body.changes).some(k => !allowed.includes(k)))
+            fail(400, 'Invalid correction fields.');
+          const editsAddress = ['address', 'latitude', 'longitude'].some(k => k in body.changes);
+          const address = account.shippingAddresses?.find(a => a.id === body.shippingAddressId);
+          if (editsAddress && account.shippingAddresses?.length && !address)
+            fail(400, 'Choose a valid shipping address.');
+          const point = address ? address.coordinates : account.coordinates;
+          for (const [key, value] of Object.entries(body.changes)) {
+            if (typeof value !== 'string' || value.length > (key === 'address' ? 500 : 150)) fail(400, 'Invalid correction value.');
+            let next = value.trim();
+            const old = key === 'address' ? (address?.address ?? account.address ?? '')
+              : key === 'latitude' ? (point ? String(point.lat) : '')
+              : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
+            if (key === 'phone') next = normalizePhone(next);
+            if (key === 'address' && !next) fail(400, 'Select an address on the map.');
+            if (next !== old) { changes[key] = next; previous[key] = old; }
+          }
+          if ('latitude' in body.changes || 'longitude' in body.changes) {
+            const lat = Number(body.changes.latitude), lng = Number(body.changes.longitude);
+            if (!body.changes.latitude?.trim() || !body.changes.longitude?.trim() || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180)
+              fail(400, 'Select a valid map pin.');
+            if (lat !== point?.lat || lng !== point?.lng) {
+              changes.latitude = String(lat); changes.longitude = String(lng);
+              previous.latitude = point ? String(point.lat) : ''; previous.longitude = point ? String(point.lng) : '';
+            }
+          }
+          if (!Object.keys(changes).length) fail(400, 'Make a correction before submitting.');
+          const shippingFields = new Set(['address', 'latitude', 'longitude']);
+          const overlaps = database.profileUpdates.some(r => r.customerId === account.id && r.status === 'pending' &&
+            Object.keys(changes).some(key => Object.keys(r.changes).some(existing =>
+              shippingFields.has(key) && shippingFields.has(existing)
+                ? r.shippingAddressId === address?.id
+                : key === existing)));
+          if (overlaps) fail(409, 'An update for this field is already pending. You can still request changes to other fields.');
+
+          const request = { id: randomUUID(), customerId: account.id, customerCode: account.code,
+            customerName: account.name, shippingAddressId: address?.id, shippingAddressLabel: address?.label || account.address,
+            changes, previous, reason, status: 'pending', createdAt: new Date().toISOString() };
+          save({ ...database, profileUpdates: [request, ...database.profileUpdates] });
+          return reply(201, { request });
+        }
+      }
       if (path === '/api/customer/register' && req.method === 'POST') {
         rateLimit(req, 'register', 10);
         const input = details(body);
@@ -301,13 +376,14 @@ export function createPrototypeServer({
         )
           fail(400, 'Add products before placing an order.');
         const deliveryDate = text(body.deliveryDate, 10, 'delivery date');
-        const deliveryTime = text(body.deliveryTime, 5, 'delivery time');
+        const deliveryTime = text(body.deliveryTime, 11, 'delivery time');
+        const time = parseDeliveryTime(deliveryTime);
         if (
           !/^\d{4}-\d{2}-\d{2}$/.test(deliveryDate) ||
-          !/^([01]\d|2[0-3]):[0-5]\d$/.test(deliveryTime)
+          !time
         )
           fail(400, 'Choose a valid delivery date and time.');
-        const scheduled = new Date(`${deliveryDate}T${deliveryTime}:00+07:00`);
+        const scheduled = new Date(`${deliveryDate}T${time.start}:00+07:00`);
         if (
           !Number.isFinite(scheduled.getTime()) ||
           new Date(`${deliveryDate}T12:00:00Z`).toISOString().slice(0, 10) !==
@@ -396,6 +472,58 @@ export function createPrototypeServer({
       }
       if (path.startsWith('/api/admin/')) {
         session(req, 'admin');
+        if (path === '/api/admin/master-customers' && req.method === 'GET')
+          return reply(200, { customers: database.masterCustomers });
+        if (path === '/api/admin/profile-updates' && req.method === 'GET')
+          return reply(200, { requests: database.profileUpdates });
+        const updateMatch = path.match(/^\/api\/admin\/profile-updates\/([\w-]+)\/review$/);
+        if (updateMatch && req.method === 'POST') {
+          const request = database.profileUpdates.find(r => r.id === updateMatch[1]);
+          if (!request) fail(404, 'Update request not found.');
+          if (request.status !== 'pending') fail(409, 'This request has already been reviewed. Reload the list.');
+          if (!['approved', 'rejected'].includes(body.status)) fail(400, 'Choose approve or reject.');
+          const reason = body.status === 'rejected' ? text(body.reason, 500, 'rejection reason') : '';
+          const appliedChanges = { ...request.changes };
+          if (body.location !== undefined) {
+            if (body.status !== 'approved' || !('latitude' in request.changes)) fail(400, 'Pin adjustments require approval of a location request.');
+            const point = body.location;
+            if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lng) || Math.abs(point.lat) > 90 || Math.abs(point.lng) > 180)
+              fail(400, 'Select a valid map pin.');
+            appliedChanges.latitude = String(point.lat);
+            appliedChanges.longitude = String(point.lng);
+            if ('address' in appliedChanges) appliedChanges.address = `${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`;
+          }
+          let account = database.masterCustomers.find(c => c.id === request.customerId);
+          if (!account) fail(404, 'Customer not found.');
+          if (body.status === 'approved') {
+            const address = account.shippingAddresses?.find(a => a.id === request.shippingAddressId);
+            if (request.shippingAddressId && !address) fail(409, 'Shipping address no longer exists.');
+            for (const [key, old] of Object.entries(request.previous)) {
+              const point = address ? address.coordinates : account.coordinates;
+              const current = key === 'address' ? (address?.address ?? account.address ?? '')
+                : key === 'latitude' ? (point ? String(point.lat) : '')
+                : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
+              if (current !== old) fail(409, 'Customer details changed since submission. Verify the latest details before applying.');
+            }
+            const changes = appliedChanges;
+            account = structuredClone(account);
+            for (const key of ['phone', 'ownerEnglish', 'ownerKhmer']) if (key in changes) account[key] = changes[key];
+            const target = account.shippingAddresses?.find(a => a.id === request.shippingAddressId);
+            if (target) {
+              if ('address' in changes) target.address = changes.address;
+              if ('latitude' in changes) target.coordinates = { lat: Number(changes.latitude), lng: Number(changes.longitude) };
+              if (account.selectedShippingAddress?.id === target.id) account.selectedShippingAddress = { ...target };
+            }
+            if (!target || target.id === (account.shippingAddresses?.find(a => a.isDefault) || account.shippingAddresses?.[0])?.id) {
+              if ('address' in changes) account.address = changes.address;
+              if ('latitude' in changes) account.coordinates = { lat: Number(changes.latitude), lng: Number(changes.longitude) };
+            }
+          }
+          const reviewed = { ...request, ...(body.status === 'approved' ? { appliedChanges, adminAdjustedLocation: body.location !== undefined } : {}), status: body.status, reviewedAt: new Date().toISOString(), reviewedBy: 'Local admin', reviewReason: reason };
+          save({ ...database, masterCustomers: database.masterCustomers.map(c => c.id === account.id ? account : c),
+            profileUpdates: database.profileUpdates.map(r => r.id === request.id ? reviewed : r) });
+          return reply(200, { request: reviewed, customer: account });
+        }
         if (path === '/api/admin/registrations' && req.method === 'GET')
           return reply(200, { customers: [...database.customers].reverse() });
         const match = path.match(
