@@ -1,29 +1,37 @@
 'use client';
 
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import Image from 'next/image';
+import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
   Bookmark,
   Clock3,
+  Camera,
+  Pencil,
   Files,
-  ImageIcon,
   Map,
   Truck,
   UsersRound,
   X,
 } from 'lucide-react';
 import type { CustomerProfileV2 } from './CustomerProfileV2';
+import {
+  CustomerProfileUpdate,
+  type ProfileUpdateRequest,
+  type ProfileCorrectionDraft,
+} from './CustomerProfileUpdate';
+import {
+  buildProfileCorrections,
+  type CorrectionField,
+} from '@/lib/customer-profile-update';
 import type { Customer } from './CustomersScreen';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import { customerRequest } from '@/lib/customer-api';
 import './CustomerProfileV1.css';
 
-type Update = {
-  id: string;
-  customerId: string;
+type Update = Omit<ProfileUpdateRequest, 'status'> & {
   status: string;
-  reason: string;
-  createdAt: string;
   reviewReason?: string;
 };
 export function CustomerProfileV1({
@@ -32,7 +40,132 @@ export function CustomerProfileV1({
 }: ComponentProps<typeof CustomerProfileV2>) {
   const [customer, setCustomer] = useState<Customer>(suppliedCustomer);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const photoTarget = useRef<string | undefined>(undefined);
+  const [photoError, setPhotoError] = useState('');
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const selectPhoto = async (file?: File) => {
+    if (!file) return;
+    const targetId = photoTarget.current;
+    setPhotoError('');
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 10 * 1024 * 1024
+    ) {
+      setPhotoError('Choose a JPG, PNG or WebP image up to 10 MB.');
+      return;
+    }
+    setPhotoBusy(true);
+    try {
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 384 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Cannot process photo');
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const image = canvas.toDataURL('image/jpeg', 0.75);
+      if (image.length > 250000) throw new Error('Photo is too large');
+      const address =
+        customer.shippingAddresses?.find((a) => a.isDefault) ||
+        customer.shippingAddresses?.[0];
+      setDraft((current) => ({
+        values: current?.values || {
+          phone: customer.phone,
+          ownerEnglish: customer.ownerEnglish || '',
+          ownerKhmer: customer.ownerKhmer || '',
+          address: address?.address || customer.address || '',
+        },
+        location:
+          current?.location ??
+          address?.coordinates ??
+          customer.coordinates ??
+          null,
+        addressId: current?.addressId || address?.id || '',
+        reason: current?.reason || '',
+        image: targetId ? current?.image : image,
+        addressPhotos: targetId
+          ? { ...current?.addressPhotos, [targetId]: image }
+          : current?.addressPhotos,
+      }));
+      setFailedPhoto(null);
+    } catch {
+      setPhotoError('Could not load this photo. Please choose another image.');
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ProfileCorrectionDraft | undefined>();
+  const [stagedFields, setStagedFields] = useState<CorrectionField[]>([]);
+  const [reviewing, setReviewing] = useState(false);
+  const [editTarget, setEditTarget] = useState<{
+    field: CorrectionField;
+    addressId?: string;
+  } | null>(null);
+  const fieldDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (
+      editTarget &&
+      editTarget.field !== 'address' &&
+      editTarget.field !== 'location' &&
+      fieldDialog.current
+    ) {
+      if (!fieldDialog.current.open) fieldDialog.current.showModal();
+      fieldDialog.current
+        .querySelector<HTMLInputElement>('input, textarea')
+        ?.focus({ preventScroll: true });
+    }
+  }, [editTarget]);
   const [updates, setUpdates] = useState<Update[]>([]);
+  const pendingRequests = updates.filter(
+    (request): request is ProfileUpdateRequest => request.status === 'pending',
+  );
+  const editFieldButton = (
+    field: CorrectionField,
+    label: string,
+    addressId?: string,
+  ) => {
+    if (!editing) return null;
+    const otherDraftAddress =
+      field === 'address' &&
+      stagedFields.includes('address') &&
+      draft?.addressId !== addressId;
+    const blocked =
+      otherDraftAddress ||
+      pendingRequests.some((request) =>
+        field === 'address'
+          ? request.shippingAddressId === addressId &&
+            ['address', 'latitude', 'longitude'].some(
+              (key) => key in request.changes,
+            )
+          : field in request.changes,
+      );
+    return (
+      <Button
+        variant="ghost"
+        type="button"
+        className="se-v1-field-edit"
+        disabled={blocked}
+        title={
+          otherDraftAddress
+            ? 'Review the selected shipping address before editing another address'
+            : blocked
+              ? 'Pending verification'
+              : `Edit ${label}`
+        }
+        aria-label={`Edit ${label}`}
+        onClick={() => setEditTarget({ field, addressId })}
+      >
+        <Pencil size={15} aria-hidden="true" />
+      </Button>
+    );
+  };
   const [error, setError] = useState('');
   useEffect(() => {
     let active = true;
@@ -84,6 +217,7 @@ export function CustomerProfileV1({
   const defaultAddress = shipping.find((a) => a.isDefault) || shipping[0];
   const rows = [
     ['Owner Name', customer.ownerEnglish || customer.name],
+    ['Owner Name (Khmer)', customer.ownerKhmer],
     ['Phone Number', customer.phone],
     ['Customer Type', customer.type],
     ['Outlet Type', customer.outletType],
@@ -102,7 +236,6 @@ export function CustomerProfileV1({
     ],
     ['Budget Code', customer.budgetCode],
     ['Term', customer.contractTerm],
-    ['Default Address', defaultAddress?.address || customer.address],
   ];
   const addresses = [
     ...(defaultAddress
@@ -114,98 +247,351 @@ export function CustomerProfileV1({
     })),
     ...shipping.map((a) => ({ ...a, kind: 'Shipping' })),
   ];
+  const draftAddress = shipping.find(
+    (address) => address.id === draft?.addressId,
+  );
+  const draftBaseline = {
+    phone: customer.phone,
+    ownerEnglish: customer.ownerEnglish || '',
+    ownerKhmer: customer.ownerKhmer || '',
+    address: draftAddress?.address ?? customer.address ?? '',
+  };
+  const stagedChanges = draft
+    ? buildProfileCorrections(
+        stagedFields.includes('address')
+          ? [...stagedFields, 'location']
+          : stagedFields,
+        draftBaseline,
+        draft.values,
+        draftAddress
+          ? draftAddress.coordinates || null
+          : customer.coordinates || null,
+        draft.location,
+      ).changes
+    : {};
+  if (draft?.image && draft.image !== customer.image)
+    stagedChanges.image = draft.image;
+  for (const [id, image] of Object.entries(draft?.addressPhotos || {})) {
+    const address = [...(customer.billingAddresses || []), ...shipping].find(
+      (a) => a.id === id,
+    );
+    if (address && image !== address.image)
+      stagedChanges[`addressPhoto:${id}`] = image;
+  }
+  const displayedPhoto = draft?.image || customer.image;
+  const submitted = (request: ProfileUpdateRequest) => {
+    setUpdates((current) => [request, ...current]);
+    setEditTarget(null);
+    setDraft(undefined);
+    setStagedFields([]);
+    setReviewing(false);
+    setEditing(false);
+  };
+  if (reviewing && draft)
+    return (
+      <CustomerProfileUpdate
+        key="review"
+        customer={customer}
+        initialFields={stagedFields}
+        initialAddressId={draft.addressId || undefined}
+        draft={draft}
+        startInReview
+        collectReasonOnReview
+        pending={null}
+        pendingRequests={pendingRequests}
+        onBack={() => setReviewing(false)}
+        onSubmitted={submitted}
+      />
+    );
+  const fieldEditor = editTarget ? (
+    <CustomerProfileUpdate
+      key={`${editTarget.field}-${editTarget.addressId || ''}`}
+      isModal={
+        editTarget.field !== 'address' && editTarget.field !== 'location'
+      }
+      customer={customer}
+      draft={
+        draft &&
+        editTarget.field === 'address' &&
+        editTarget.addressId !== draft.addressId
+          ? {
+              ...draft,
+              addressId: editTarget.addressId || '',
+              values: {
+                ...draft.values,
+                address:
+                  shipping.find((a) => a.id === editTarget.addressId)
+                    ?.address || '',
+              },
+              location:
+                shipping.find((a) => a.id === editTarget.addressId)
+                  ?.coordinates || null,
+            }
+          : draft
+      }
+      onSaveDraft={(saved) => {
+        setDraft(saved);
+        setStagedFields((current) =>
+          current.includes(editTarget.field)
+            ? current
+            : [...current, editTarget.field],
+        );
+        setEditTarget(null);
+      }}
+      initialField={editTarget.field}
+      initialAddressId={editTarget.addressId}
+      pending={null}
+      pendingRequests={pendingRequests}
+      onBack={() => setEditTarget(null)}
+      onSubmitted={submitted}
+    />
+  ) : null;
+  if (editTarget?.field === 'address' || editTarget?.field === 'location')
+    return fieldEditor;
+
   return (
     <section className="se-profile-v1" aria-label="Customer profile version 1">
       <header className="se-profile-v1-header">
         <DeviceStatusBar time="5:10" />
         <div className="se-profile-v1-titlebar">
-          <button type="button" aria-label="Back to customers" onClick={onBack}>
-            <ArrowLeft size={26} />
-          </button>
-          <h1>{customer.isProspect ? 'Prospect Detail' : 'Customer Detail'}</h1>
-          <button
+          <Button
+            variant="ghost"
             type="button"
-            aria-label="View update history"
-            onClick={() => setHistoryOpen(true)}
+            aria-label="Back to customers"
+            onClick={onBack}
           >
-            <Clock3 size={25} />
-          </button>
+            <ArrowLeft size={26} />
+          </Button>
+          <h1>{customer.isProspect ? 'Prospect Detail' : 'Customer Detail'}</h1>
+          <div className="se-profile-v1-header-actions">
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label={editing ? 'Close edit mode' : 'Edit customer profile'}
+              aria-pressed={editing}
+              title={editing ? 'Close edit mode' : 'Edit profile'}
+              onClick={() => setEditing((current) => !current)}
+            >
+              {editing ? <X size={22} /> : <Pencil size={22} />}
+            </Button>
+            <Button
+              variant="ghost"
+              type="button"
+              aria-label="View update history"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <Clock3 size={25} />
+            </Button>
+          </div>
         </div>
       </header>
       <div className="se-profile-v1-body">
         <h2>General Information</h2>
         <section className="se-profile-v1-information">
           <div className="se-profile-v1-identity">
-            <UsersRound size={48} strokeWidth={2} />
+            <div className="se-v1-photo-wrap">
+              {displayedPhoto && failedPhoto !== displayedPhoto ? (
+                <Image
+                  className="se-profile-v1-photo"
+                  src={displayedPhoto}
+                  alt={
+                    customer.photoIsDemo
+                      ? 'Demo customer photo'
+                      : `${customer.name} profile photo`
+                  }
+                  width={64}
+                  height={64}
+                  unoptimized
+                  onError={() => setFailedPhoto(displayedPhoto || null)}
+                />
+              ) : (
+                <span className="se-profile-v1-photo-fallback">
+                  <UsersRound size={32} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+              )}
+              {editing && (
+                <Button
+                  variant="ghost"
+                  type="button"
+                  className="se-v1-photo-camera"
+                  aria-label="Change profile photo"
+                  title="Change profile photo"
+                  disabled={
+                    photoBusy ||
+                    pendingRequests.some(
+                      (request) => 'image' in request.changes,
+                    )
+                  }
+                  onClick={() => {
+                    photoTarget.current = undefined;
+                    photoInput.current?.click();
+                  }}
+                >
+                  <Camera size={16} aria-hidden="true" />
+                </Button>
+              )}
+              <input
+                ref={photoInput}
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => {
+                  void selectPhoto(event.target.files?.[0]);
+                  event.target.value = '';
+                }}
+              />
+            </div>
             <div>
               {customer.khmerName && <h3 lang="km">{customer.khmerName}</h3>}
               <p>{customer.name}</p>
             </div>
           </div>
+          {photoError && (
+            <p className="se-v1-photo-error" role="alert">
+              {photoError}
+            </p>
+          )}
           <dl>
-            {rows.map(([label, value]) => (
-              <div key={label} className="se-profile-v1-row">
-                <dt>{label}</dt>
-                <dd
-                  className={
-                    label === 'Contract Status' &&
-                    value?.toUpperCase() === 'ACTIVE'
-                      ? 'is-active'
-                      : ''
-                  }
-                >
-                  {label === 'Phone Number' && value ? (
-                    <a href={`tel:${value.replace(/\s/g, '')}`}>{value}</a>
-                  ) : (
-                    value || 'Not provided'
-                  )}
-                </dd>
-              </div>
-            ))}
+            {rows.map(([label, originalValue]) => {
+              const value =
+                draft &&
+                label === 'Owner Name' &&
+                stagedFields.includes('ownerEnglish')
+                  ? draft.values.ownerEnglish
+                  : draft &&
+                      label === 'Owner Name (Khmer)' &&
+                      stagedFields.includes('ownerKhmer')
+                    ? draft.values.ownerKhmer
+                    : draft &&
+                        label === 'Phone Number' &&
+                        stagedFields.includes('phone')
+                      ? draft.values.phone
+                      : draft &&
+                          label === 'Default Address' &&
+                          stagedFields.includes('address') &&
+                          draft.addressId === defaultAddress?.id
+                        ? draft.values.address
+                        : originalValue;
+              return (
+                <div key={label} className="se-profile-v1-row">
+                  <dt>{label}</dt>
+                  <dd
+                    className={
+                      label === 'Contract Status' &&
+                      value?.toUpperCase() === 'ACTIVE'
+                        ? 'is-active'
+                        : ''
+                    }
+                  >
+                    <span>
+                      {label === 'Phone Number' && value ? (
+                        <a href={`tel:${value.replace(/\s/g, '')}`}>{value}</a>
+                      ) : (
+                        value || 'Not provided'
+                      )}
+                    </span>
+                    {label === 'Owner Name'
+                      ? editFieldButton('ownerEnglish', 'owner name')
+                      : label === 'Owner Name (Khmer)'
+                        ? editFieldButton('ownerKhmer', 'Khmer owner name')
+                        : label === 'Phone Number'
+                          ? editFieldButton('phone', 'phone number')
+                          : label === 'Default Address'
+                            ? editFieldButton(
+                                'address',
+                                'default shipping address',
+                                defaultAddress?.id,
+                              )
+                            : null}
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
         </section>
         <h2>Address</h2>
         <div className="se-profile-v1-addresses">
-          {addresses.map((address) => (
-            <article
-              className="se-profile-v1-address"
-              key={`${address.kind}-${address.id}`}
-            >
-              <div className="se-profile-v1-address-heading">
-                <span className="se-profile-v1-placeholder">
-                  <ImageIcon size={34} strokeWidth={1.4} />
-                </span>
-                <h3>{address.label || customer.name}</h3>
-                <span
-                  className={`se-profile-v1-badge is-${address.kind.toLowerCase()}`}
-                >
-                  {address.kind === 'Default' ? (
-                    <Bookmark size={16} />
-                  ) : address.kind === 'Billing' ? (
-                    <Files size={16} />
+          {addresses.map((originalAddress) => {
+            const address =
+              draft &&
+              stagedFields.includes('address') &&
+              draft.addressId === originalAddress.id
+                ? {
+                    ...originalAddress,
+                    address: draft.values.address,
+                    coordinates: draft.location || undefined,
+                  }
+                : originalAddress;
+            return (
+              <article
+                className="se-profile-v1-address"
+                key={`${address.kind}-${address.id}`}
+              >
+                <div className="se-profile-v1-address-heading">
+                  <h3>{address.label || customer.name}</h3>
+                  <span
+                    className={`se-profile-v1-badge is-${address.kind.toLowerCase()}`}
+                  >
+                    {address.kind === 'Default' ? (
+                      <Bookmark size={16} />
+                    ) : address.kind === 'Billing' ? (
+                      <Files size={16} />
+                    ) : (
+                      <Truck size={16} />
+                    )}
+                    {address.kind}
+                  </span>
+                </div>
+                <div className="se-v1-address-value">
+                  {address.address ? (
+                    <a
+                      className="se-profile-v1-address-link"
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.coordinates ? `${address.coordinates.lat},${address.coordinates.lng}` : address.address)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {address.kind !== 'Default' && <Map size={20} />}
+                      {address.address}
+                    </a>
                   ) : (
-                    <Truck size={16} />
+                    <p>No address provided</p>
                   )}
-                  {address.kind}
-                </span>
-              </div>
-              {address.address ? (
-                <a
-                  className="se-profile-v1-address-link"
-                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.coordinates ? `${address.coordinates.lat},${address.coordinates.lng}` : address.address)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {address.kind !== 'Default' && <Map size={20} />}
-                  {address.address}
-                </a>
-              ) : (
-                <p>No address provided</p>
-              )}
-            </article>
-          ))}
+                  {address.kind !== 'Billing' &&
+                    editFieldButton(
+                      'address',
+                      address.label || 'shipping address',
+                      address.id,
+                    )}
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
+      {editing && (
+        <footer className="se-v1-review-footer">
+          <Button
+            variant="default"
+            size="lg"
+            type="button"
+            className="shop-primary rounded-full"
+            disabled={photoBusy || !Object.keys(stagedChanges).length}
+            onClick={() => setReviewing(true)}
+          >
+            Review edits
+          </Button>
+        </footer>
+      )}
+      {editTarget && (
+        <dialog
+          ref={fieldDialog}
+          className="se-field-correction-dialog"
+          aria-label="Edit profile field"
+          onClose={() => setEditTarget(null)}
+        >
+          {fieldEditor}
+        </dialog>
+      )}
       {historyOpen && (
         <div
           className="se-profile-v1-history-backdrop"
@@ -220,13 +606,14 @@ export function CustomerProfileV1({
           >
             <header>
               <h2>Update history</h2>
-              <button
+              <Button
+                variant="ghost"
                 type="button"
                 aria-label="Close update history"
                 onClick={() => setHistoryOpen(false)}
               >
                 <X size={22} />
-              </button>
+              </Button>
             </header>
             {error && <p role="alert">{error}</p>}
             {!updates.length && !error && <p>No update requests yet.</p>}

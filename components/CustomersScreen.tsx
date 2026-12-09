@@ -20,6 +20,7 @@ import { BottomNavigation, NavTab } from './BottomNavigation';
 import { TransactionTypeTag } from '@/components/ui/transaction-type-tag';
 
 export interface ShippingAddress {
+  image?: string;
   id: string;
   address: string;
   label?: string;

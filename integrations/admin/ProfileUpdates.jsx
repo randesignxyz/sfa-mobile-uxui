@@ -22,7 +22,7 @@ export async function authenticatedAdminApi(path) {
     return adminApi(path);
   }
 }
-const labels = { address: 'Shipping address', latitude: 'Latitude', longitude: 'Longitude', phone: 'Phone', ownerEnglish: 'Owner name (English)', ownerKhmer: 'Owner name (Khmer)' };
+const labels = { image: 'Profile photo', address: 'Shipping address', latitude: 'Latitude', longitude: 'Longitude', phone: 'Phone', ownerEnglish: 'Owner name (English)', ownerKhmer: 'Owner name (Khmer)' };
 const date = value => new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Phnom_Penh' });
 export default function ProfileUpdates() {
   const { message } = App.useApp();
@@ -86,10 +86,10 @@ export default function ProfileUpdates() {
           ...(selected.reviewedAt ? [{ key: 'reviewed', label: 'Reviewed', children: `${date(selected.reviewedAt)} · ${selected.reviewedBy}` }, { key: 'reviewReason', label: 'Review reason', children: selected.reviewReason || '—' }] : []),
         ]} />
         <Table scroll={{ x: 600 }} pagination={false} rowKey="field" dataSource={Object.keys(selected.changes).map(field => ({ field, previous: selected.previous[field], requested: displayedChanges[field] }))} columns={[
-          { title: 'Field', dataIndex: 'field', render: field => labels[field] || field },
-          { title: 'Current at submission', dataIndex: 'previous', render: value => value || 'Not provided' },
+          { title: 'Field', dataIndex: 'field', render: field => labels[field] || (field.startsWith('addressPhoto:') ? 'Address photo' : field) },
+          { title: 'Current at submission', dataIndex: 'previous', render: (value, row) => (row.field === 'image' || row.field.startsWith('addressPhoto:')) && value ? <img src={value} alt="Profile photo" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10 }} /> : value || 'Not provided' },
           ...(selected.adminAdjustedLocation ? [{ title: 'Mobile request', dataIndex: 'field', render: field => selected.changes[field] || 'Not provided' }] : []),
-          { title: adjustedLocation || selected.adminAdjustedLocation ? 'Verified value' : 'Requested', dataIndex: 'requested', render: value => value || 'Not provided' },
+          { title: adjustedLocation || selected.adminAdjustedLocation ? 'Verified value' : 'Requested', dataIndex: 'requested', render: (value, row) => (row.field === 'image' || row.field.startsWith('addressPhoto:')) && value ? <img src={value} alt="Profile photo" style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: 10 }} /> : value || 'Not provided' },
         ]} />
         <RequestLocationMap previous={selected.previous} changes={displayedChanges} editable={selected.status === 'pending' && 'latitude' in selected.changes && !saving && !decision} onChange={location => setAdjustment({ requestId: selected.id, location })} />
         {adjustedLocation && <Space style={{ marginTop: 10 }}><Typography.Text>Admin-adjusted pin: {adjustedLocation.lat.toFixed(6)}, {adjustedLocation.lng.toFixed(6)}</Typography.Text><Button onClick={() => setAdjustment(null)}>Reset to mobile pin</Button></Space>}

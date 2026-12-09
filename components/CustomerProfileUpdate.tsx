@@ -14,6 +14,7 @@ import {
 import type { Customer } from './CustomersScreen';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import { CustomerLocationPicker } from './CustomerLocationPicker';
+import { Button } from '@/components/ui/button';
 import { PhoneNumberInput } from './PhoneNumberInput';
 import {
   SE_PROFILE_CORRECTIONS,
@@ -21,11 +22,20 @@ import {
   profileCorrectionLabel,
   type CorrectionField,
   type CorrectionValues,
+  type CorrectionLocation,
   type ProfileUpdateRequest,
 } from '@/lib/customer-profile-update';
 import './CustomerProfileUpdate.css';
 
 export type { ProfileUpdateRequest } from '@/lib/customer-profile-update';
+export type ProfileCorrectionDraft = {
+  image?: string;
+  addressPhotos?: Record<string, string>;
+  values: CorrectionValues;
+  location: CorrectionLocation;
+  addressId: string;
+  reason: string;
+};
 export const profileRequestKey = 'sfa-se-profile-update-requests';
 const correctionIcons = {
   phone: Phone,
@@ -45,11 +55,19 @@ export function CustomerProfileUpdate({
   initialFields,
   initialAddressId,
   isModal = false,
+  draft,
+  onSaveDraft,
+  startInReview = false,
+  collectReasonOnReview = false,
 }: {
   initialField?: CorrectionField;
   initialFields?: CorrectionField[];
   initialAddressId?: string;
   isModal?: boolean;
+  draft?: ProfileCorrectionDraft;
+  onSaveDraft?: (draft: ProfileCorrectionDraft) => void;
+  startInReview?: boolean;
+  collectReasonOnReview?: boolean;
   customer: Customer;
   pending: ProfileUpdateRequest | null;
   pendingRequests?: ProfileUpdateRequest[];
@@ -65,7 +83,9 @@ export function CustomerProfileUpdate({
     ) ||
     addresses.find((address) => address.isDefault) ||
     addresses[0];
-  const [addressId, setAddressId] = useState(initialAddress?.id || '');
+  const [addressId, setAddressId] = useState(
+    initialAddressId || draft?.addressId || initialAddress?.id || '',
+  );
   const targetAddress = addresses.find((address) => address.id === addressId);
   const current: CorrectionValues = {
     phone: customer.phone,
@@ -76,13 +96,15 @@ export function CustomerProfileUpdate({
   const currentLocation = targetAddress
     ? targetAddress.coordinates || null
     : customer.coordinates || null;
-  const [values, setValues] = useState<CorrectionValues>(current);
-  const [location, setLocation] = useState(currentLocation);
+  const [values, setValues] = useState<CorrectionValues>(
+    draft?.values || current,
+  );
+  const [location, setLocation] = useState(draft?.location ?? currentLocation);
   const fields = initialFields
     ? SE_PROFILE_CORRECTIONS.filter((field) => initialFields.includes(field.id))
     : initialField
-    ? SE_PROFILE_CORRECTIONS.filter((field) => field.id === initialField)
-    : SE_PROFILE_CORRECTIONS;
+      ? SE_PROFILE_CORRECTIONS.filter((field) => field.id === initialField)
+      : SE_PROFILE_CORRECTIONS;
   const availableFields = fields.filter(
     ({ id }) =>
       !pendingRequests.some((request) =>
@@ -98,12 +120,9 @@ export function CustomerProfileUpdate({
   if (selected.includes('address') && !selected.includes('location')) {
     selected.push('location');
   }
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(draft?.reason || '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [reviewed, setReviewed] = useState<ReturnType<
-    typeof buildProfileCorrections
-  > | null>(null);
   const proposed = buildProfileCorrections(
     selected,
     current,
@@ -111,6 +130,23 @@ export function CustomerProfileUpdate({
     currentLocation,
     location,
   );
+  if (draft?.image && draft.image !== customer.image) {
+    proposed.changes.image = draft.image;
+    proposed.previous.image = customer.image || '';
+  }
+  for (const [id, image] of Object.entries(draft?.addressPhotos || {})) {
+    const address = [
+      ...(customer.billingAddresses || []),
+      ...(customer.shippingAddresses || []),
+    ].find((a) => a.id === id);
+    if (address && image !== address.image) {
+      proposed.changes[`addressPhoto:${id}`] = image;
+      proposed.previous[`addressPhoto:${id}`] = address.image || '';
+    }
+  }
+  const [reviewed, setReviewed] = useState<ReturnType<
+    typeof buildProfileCorrections
+  > | null>(startInReview ? proposed : null);
   const changes = pending?.changes || reviewed?.changes || proposed.changes;
   const previous = pending?.previous || reviewed?.previous || proposed.previous;
   const count = Object.keys(changes).length;
@@ -124,7 +160,7 @@ export function CustomerProfileUpdate({
   const submit = async () => {
     if (pending || saving || !reviewed) return;
     setError('');
-    if (editsAddress && !location) {
+    if (hasAddressChanges && !location) {
       setError('Select a corrected map location.');
       return;
     }
@@ -172,29 +208,52 @@ export function CustomerProfileUpdate({
     >
       {isModal ? (
         <header className="se-correction-modal-header">
+          <span className="se-correction-modal-symbol" aria-hidden="true">
+            {initialField === 'phone' ? (
+              <Phone size={26} />
+            ) : (
+              <UserRound size={26} />
+            )}
+          </span>
           <h2>
             {pending
               ? 'Update request'
               : reviewed
                 ? 'Review update'
-                : initialFields ? 'Edit profile details' : `Edit ${profileCorrectionLabel(initialField || '').toLowerCase()}`}
+                : initialFields
+                  ? 'Edit profile details'
+                  : `Edit ${profileCorrectionLabel(initialField || '').toLowerCase()}`}
           </h2>
-          <button type="button" aria-label="Close edit" onClick={onBack}>
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            aria-label="Close edit"
+            onClick={onBack}
+          >
             <X size={20} aria-hidden="true" />
-          </button>
+          </Button>
         </header>
       ) : (
         <header className="prospect-detail-header">
           <DeviceStatusBar time="3:09" />
           <div className="prospect-detail-titlebar">
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               type="button"
               onClick={onBack}
               aria-label="Back to customer profile"
             >
               <ArrowLeft size={22} />
-            </button>
-            <h1>{pending ? 'Update request' : reviewed ? 'Review update' : 'Edit profile details'}</h1>
+            </Button>
+            <h1>
+              {pending
+                ? 'Update request'
+                : reviewed
+                  ? 'Review update'
+                  : 'Edit profile details'}
+            </h1>
           </div>
         </header>
       )}
@@ -206,8 +265,19 @@ export function CustomerProfileUpdate({
             void submit();
             return;
           }
-          if (editsAddress && !location) {
+          if (hasAddressChanges && !location) {
             setError('Select a corrected map location.');
+            return;
+          }
+          if (onSaveDraft) {
+            onSaveDraft({
+              values,
+              location,
+              addressId,
+              reason,
+              image: draft?.image,
+              addressPhotos: draft?.addressPhotos,
+            });
             return;
           }
           if (!count || !reason.trim()) {
@@ -219,7 +289,7 @@ export function CustomerProfileUpdate({
         }}
       >
         <div className="se-correction-body">
-          {!pending && (
+          {!pending && !onSaveDraft && (
             <ol
               className="se-correction-steps"
               aria-label="Update request steps"
@@ -279,12 +349,30 @@ export function CustomerProfileUpdate({
                     <div>
                       <span className="se-correction-before">
                         <small>Current</small>
-                        {previous[key] || 'Not provided'}
+                        {(key === 'image' || key.startsWith('addressPhoto:')) &&
+                        previous[key] ? (
+                          <img
+                            src={previous[key]}
+                            alt="Current profile"
+                            className="se-photo-review"
+                          />
+                        ) : (
+                          previous[key] || 'Not provided'
+                        )}
                       </span>
                       <ChevronRight size={16} aria-hidden="true" />
                       <span className="se-correction-after">
                         <small>Requested</small>
-                        {value || 'Not provided'}
+                        {(key === 'image' || key.startsWith('addressPhoto:')) &&
+                        value ? (
+                          <img
+                            src={value}
+                            alt="Requested profile"
+                            className="se-photo-review"
+                          />
+                        ) : (
+                          value || 'Not provided'
+                        )}
                       </span>
                     </div>
                   </section>
@@ -292,7 +380,20 @@ export function CustomerProfileUpdate({
               </div>
               <section className="se-correction-reason-card">
                 <h3>Reason for update</h3>
-                <p>{pending?.reason || reason.trim()}</p>
+                {collectReasonOnReview && !pending ? (
+                  <textarea
+                    required
+                    maxLength={1000}
+                    value={reason}
+                    placeholder="Reason for these corrections"
+                    onChange={(event) => {
+                      setReason(event.target.value);
+                      setError('');
+                    }}
+                  />
+                ) : (
+                  <p>{pending?.reason || reason.trim()}</p>
+                )}
               </section>
             </>
           ) : (
@@ -422,7 +523,7 @@ export function CustomerProfileUpdate({
                   })}
               </fieldset>
 
-              {selected.length > 0 && (
+              {selected.length > 0 && !onSaveDraft && (
                 <label className="se-correction-reason-card">
                   Reason for update{' '}
                   <span className="se-correction-required">Required</span>
@@ -452,39 +553,65 @@ export function CustomerProfileUpdate({
             </p>
           )}
           {pending ? (
-            <button
+            <Button
               type="button"
-              className="shop-primary se-correction-primary"
+              variant="default"
+              size="lg"
+              className="se-correction-primary"
               onClick={onBack}
             >
               Back to profile
-            </button>
+            </Button>
           ) : (
             <>
-              {reviewed && (
-                <button
+              {isModal && !reviewed && (
+                <Button
                   type="button"
+                  variant="outline"
+                  size="lg"
+                  className="se-correction-modal-cancel"
+                  disabled={saving}
+                  onClick={onBack}
+                >
+                  Cancel
+                </Button>
+              )}
+              {reviewed && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
                   className="se-correction-back-edit"
                   disabled={saving}
                   onClick={() => {
+                    if (startInReview) {
+                      onBack();
+                      return;
+                    }
                     setReviewed(null);
                     setError('');
                   }}
                 >
                   Back to edit
-                </button>
+                </Button>
               )}
-              <button
+              <Button
                 type="submit"
-                className="shop-primary se-correction-primary"
-                disabled={!count || !reason.trim() || saving}
+                variant="default"
+                size="lg"
+                className="se-correction-primary"
+                disabled={
+                  saving || (!onSaveDraft && (!count || !reason.trim()))
+                }
               >
                 {saving
                   ? 'Submitting…'
                   : reviewed
                     ? 'Submit request'
-                    : 'Review changes'}
-              </button>
+                    : onSaveDraft
+                      ? 'Save edit'
+                      : 'Review changes'}
+              </Button>
             </>
           )}
         </footer>

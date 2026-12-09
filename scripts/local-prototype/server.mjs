@@ -227,7 +227,7 @@ export function createPrototypeServer({
         let raw = '';
         for await (const chunk of req) {
           raw += chunk;
-          if (Buffer.byteLength(raw) > 16384)
+          if (Buffer.byteLength(raw) > (path === '/api/se/profile-updates' ? 2097152 : 16384))
             fail(413, 'Request is too large.');
         }
         try {
@@ -253,8 +253,9 @@ export function createPrototypeServer({
           if (!account) fail(404, 'Customer not found.');
           const reason = text(body.reason, 1000, 'reason');
           const changes = {}, previous = {};
-          const allowed = ['phone', 'ownerEnglish', 'ownerKhmer', 'address', 'latitude', 'longitude'];
-          if (!body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) || Object.keys(body.changes).some(k => !allowed.includes(k)))
+          const photoAddress = key => [...(account.billingAddresses || []), ...(account.shippingAddresses || [])].find(a => a.id === key.slice('addressPhoto:'.length));
+          const allowed = ['image', 'phone', 'ownerEnglish', 'ownerKhmer', 'address', 'latitude', 'longitude'];
+          if (!body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) || Object.keys(body.changes).some(k => !allowed.includes(k) && !(k.startsWith('addressPhoto:') && photoAddress(k))))
             fail(400, 'Invalid correction fields.');
           const editsAddress = ['address', 'latitude', 'longitude'].some(k => k in body.changes);
           const address = account.shippingAddresses?.find(a => a.id === body.shippingAddressId);
@@ -262,11 +263,12 @@ export function createPrototypeServer({
             fail(400, 'Choose a valid shipping address.');
           const point = address ? address.coordinates : account.coordinates;
           for (const [key, value] of Object.entries(body.changes)) {
-            if (typeof value !== 'string' || value.length > (key === 'address' ? 500 : 150)) fail(400, 'Invalid correction value.');
+            if (typeof value !== 'string' || value.length > ((key === 'image' || key.startsWith('addressPhoto:')) ? 250000 : key === 'address' ? 500 : 150)) fail(400, 'Invalid correction value.');
             let next = value.trim();
-            const old = key === 'address' ? (address?.address ?? account.address ?? '')
+            const old = key.startsWith('addressPhoto:') ? (photoAddress(key)?.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
               : key === 'latitude' ? (point ? String(point.lat) : '')
               : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
+            if ((key === 'image' || key.startsWith('addressPhoto:')) && !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(next)) fail(400, 'Choose a valid profile photo.');
             if (key === 'phone') next = normalizePhone(next);
             if (key === 'address' && !next) fail(400, 'Select an address on the map.');
             if (next !== old) { changes[key] = next; previous[key] = old; }
@@ -500,14 +502,25 @@ export function createPrototypeServer({
             if (request.shippingAddressId && !address) fail(409, 'Shipping address no longer exists.');
             for (const [key, old] of Object.entries(request.previous)) {
               const point = address ? address.coordinates : account.coordinates;
-              const current = key === 'address' ? (address?.address ?? account.address ?? '')
+              const photo = key.startsWith('addressPhoto:') ? [...(account.billingAddresses || []), ...(account.shippingAddresses || [])].find(a => a.id === key.slice('addressPhoto:'.length)) : null;
+              if (key.startsWith('addressPhoto:') && !photo) fail(409, 'Address no longer exists.');
+              const current = key.startsWith('addressPhoto:') ? (photo.image || '') : key === 'address' ? (address?.address ?? account.address ?? '')
                 : key === 'latitude' ? (point ? String(point.lat) : '')
                 : key === 'longitude' ? (point ? String(point.lng) : '') : (account[key] || '');
               if (current !== old) fail(409, 'Customer details changed since submission. Verify the latest details before applying.');
             }
             const changes = appliedChanges;
             account = structuredClone(account);
-            for (const key of ['phone', 'ownerEnglish', 'ownerKhmer']) if (key in changes) account[key] = changes[key];
+            for (const key of ['image', 'phone', 'ownerEnglish', 'ownerKhmer']) if (key in changes) account[key] = changes[key];
+            if ('image' in changes) account.photoIsDemo = false;
+            for (const [key, image] of Object.entries(changes)) {
+              if (key.startsWith('addressPhoto:')) {
+                const photo = [...(account.billingAddresses || []), ...(account.shippingAddresses || [])].find(a => a.id === key.slice('addressPhoto:'.length));
+                if (!photo) fail(409, 'Address no longer exists.');
+                photo.image = image;
+                if (account.selectedShippingAddress?.id === photo.id) account.selectedShippingAddress = { ...photo };
+              }
+            }
             const target = account.shippingAddresses?.find(a => a.id === request.shippingAddressId);
             if (target) {
               if ('address' in changes) target.address = changes.address;

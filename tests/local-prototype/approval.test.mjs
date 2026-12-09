@@ -569,3 +569,43 @@ test('admin can approve an adjusted pin while preserving the original mobile req
   const mobile = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
   assert.deepEqual(mobile.shippingAddresses.find(a => a.id === address.id).coordinates, saved.coordinates);
 });
+
+test('profile photo requests are reviewed before applying and reject non-image URLs', async t => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers[0];
+  const submit = image => request('/api/se/profile-updates', 'POST', { customerId: account.id, changes: { image }, reason: 'Updated shop profile photo' });
+  assert.equal((await submit('https://untrusted.example/photo.jpg')).status, 400);
+  assert.equal((await submit('data:image/svg+xml;base64,PHN2Zz4=')).status, 400);
+  const image = 'data:image/jpeg;base64,/9j/2Q==';
+  const result = await submit(image);
+  assert.equal(result.status, 201);
+  assert.equal(result.data.request.previous.image, account.image || '');
+  assert.equal((await submit(image)).status, 409);
+  assert.equal((await request('/api/se/customers')).data.customers.find(c => c.id === account.id).image, account.image);
+  const cookie = await admin();
+  const reviewed = await request(`/api/admin/profile-updates/${result.data.request.id}/review`, 'POST', { status: 'approved' }, cookie);
+  assert.equal(reviewed.status, 200);
+  assert.equal(reviewed.data.customer.image, image);
+  assert.equal(reviewed.data.customer.photoIsDemo, false);
+});
+
+test('billing and shipping address photos are independent and applied only after review', async t => {
+  const { request, admin } = await fixture(t);
+  const account = (await request('/api/se/customers')).data.customers.find(c => c.billingAddresses?.length && c.shippingAddresses?.length);
+  const billing = account.billingAddresses[0], shipping = account.shippingAddresses[0];
+  const billingImage = 'data:image/jpeg;base64,/9j/2Q==', shippingImage = 'data:image/jpeg;base64,/9j/3Q==';
+  const submit = changes => request('/api/se/profile-updates', 'POST', { customerId: account.id, changes, reason: 'Updated address photos' });
+  assert.equal((await submit({ 'addressPhoto:missing': billingImage })).status, 400);
+  assert.equal((await submit({ [`addressPhoto:${billing.id}`]: 'data:image/svg+xml;base64,PHN2Zz4=' })).status, 400);
+  const result = await submit({ [`addressPhoto:${billing.id}`]: billingImage, [`addressPhoto:${shipping.id}`]: shippingImage });
+  assert.equal(result.status, 201);
+  assert.equal((await submit({ [`addressPhoto:${billing.id}`]: billingImage })).status, 409);
+  const before = (await request('/api/se/customers')).data.customers.find(c => c.id === account.id);
+  assert.equal(before.billingAddresses[0].image, billing.image);
+  const cookie = await admin();
+  const approved = await request(`/api/admin/profile-updates/${result.data.request.id}/review`, 'POST', { status: 'approved' }, cookie);
+  assert.equal(approved.status, 200);
+  assert.equal(approved.data.customer.billingAddresses[0].image, billingImage);
+  assert.equal(approved.data.customer.shippingAddresses[0].image, shippingImage);
+  assert.equal(approved.data.customer.image, account.image);
+});

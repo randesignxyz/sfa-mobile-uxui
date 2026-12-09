@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@/components/ui/button';
 import './ProspectDetailScreen.css';
 import { CustomerProfileUpdate, profileRequestKey, type ProfileUpdateRequest } from './CustomerProfileUpdate';
 import Image from 'next/image';
@@ -270,7 +271,7 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
               </button>;
             })}
           </div>
-          <footer className="se-correction-footer"><button type="button" className="shop-primary se-correction-primary" disabled={!pickedFields.length} onClick={() => setEditTarget({ fields: pickedFields, addressId: pickedAddressId || undefined })}>Continue to edit{pickedFields.length ? ` (${pickedFields.length})` : ''}</button></footer>
+          <footer className="se-correction-footer"><Button variant="default" size="lg" type="button" className="shop-primary se-correction-primary" disabled={!pickedFields.length} onClick={() => setEditTarget({ fields: pickedFields, addressId: pickedAddressId || undefined })}>Continue to edit{pickedFields.length ? ` (${pickedFields.length})` : ''}</Button></footer>
         </section>
       </dialog>}
       <dialog ref={imageViewer} className="prospect-image-viewer" aria-labelledby="prospect-image-title" onClose={() => setPreview(null)}>

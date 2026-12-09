@@ -1,5 +1,5 @@
 diff --git a/src/Customers.jsx b/src/Customers.jsx
-index 6452031..05a13c2 100644
+index 6452031..83bfb7f 100644
 --- a/src/Customers.jsx
 +++ b/src/Customers.jsx
 @@ -6,16 +6,17 @@ import StatusBadge from './components/StatusBadge';
@@ -51,7 +51,7 @@ index 6452031..05a13c2 100644
 +   setCustomers(initialCustomers.map(customer=>{
 +    const updated=data.customers.find(c=>c.code===customer.code);
 +    if(!updated)return customer;
-+    return {...customer,phone:updated.phone,addresses:customer.addresses.map(address=>{
++    return {...customer,image:updated.image,photoIsDemo:updated.photoIsDemo,phone:updated.phone,addresses:customer.addresses.map(address=>{
 +     const shipping=updated.shippingAddresses?.find(a=>a.id===address.id);
 +     return {...address,latitude:shipping?.coordinates?.lat??address.latitude,longitude:shipping?.coordinates?.lng??address.longitude,
 +      fields:{...address.fields,'Phone1':updated.phone,'Owner Name':updated.ownerEnglish,'Owner Name (KH)':updated.ownerKhmer,

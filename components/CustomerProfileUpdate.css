@@ -388,7 +388,7 @@
 .se-correction-review-item .se-correction-after { padding:8px 10px; border-radius:8px; background:#f0f6eb; }
 .se-correction-review-item .se-correction-before { padding:8px 0; }
 .se-correction-footer { box-shadow:0 -4px 16px #35432105; }
-.se-correction-footer .se-correction-primary { border-radius:12px; }
+.se-correction-footer .se-correction-primary { border-radius:999px; }
 @media (prefers-reduced-motion:reduce) { .se-correction-option { transition:none; } }
 
 .se-correction-screen .prospect-detail-titlebar h1 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -438,3 +438,20 @@
 .se-profile-edit-options > button[aria-pressed=true] { border-color:#b5a54f; background:#fffdf1; }
 .se-profile-edit-options > button > .se-edit-choice-mark { flex:0 0 22px; display:grid; place-items:center; width:22px; height:22px; border:1px solid #d6dac9; border-radius:6px; }
 .se-profile-edit-options > button[aria-pressed=true] > .se-edit-choice-mark { background:#b49a00; border-color:#b49a00; color:white; }
+.se-photo-review { display:block; width:72px; height:72px; object-fit:cover; border-radius:12px; }
+
+/* Rounded field editors share the reference dialog's white card and pill actions. */
+.se-field-correction-dialog { border:0; border-radius:24px; background:white; box-shadow:0 18px 60px #0002; }
+.se-field-correction-dialog::backdrop { background:#0006; backdrop-filter:none; }
+.se-correction-modal .se-profile-update { background:white; }
+.se-correction-modal .se-correction-modal-header { position:relative; flex-direction:column; gap:14px; padding:24px 40px 12px; border-bottom:0; text-align:center; }
+.se-correction-modal-symbol { display:none; }
+.se-correction-modal .se-correction-modal-symbol { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; color:#ae9900; background:#fbf7e7; }
+.se-correction-modal .se-correction-modal-header h2 { font-size:19px; line-height:1.5; font-weight:600; color:#222; }
+.se-correction-modal .se-correction-modal-header > button { position:absolute; top:12px; right:12px; border-radius:50%; background:transparent; }
+.se-correction-modal .se-correction-body { padding:12px 24px 20px; }
+.se-correction-modal .se-correction-footer { display:flex; flex-wrap:wrap; gap:12px; padding:12px 24px 24px; border-top:0; box-shadow:none; }
+.se-correction-modal .se-correction-footer > button { flex:1; min-width:0; min-height:46px; border-radius:999px; font-size:14px; font-weight:500; }
+.se-correction-modal .se-correction-footer .se-correction-primary { border-radius:999px; box-shadow:none; }
+.se-correction-modal-cancel { border:1px solid #b49a00; background:white; color:#a28e00; }
+.se-correction-modal .se-profile-request-error { width:100%; }
