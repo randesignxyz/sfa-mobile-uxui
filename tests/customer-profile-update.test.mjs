@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   SE_PROFILE_CORRECTIONS,
   buildProfileCorrections,
+  diffAddressText,
   profileCorrectionLabel,
 } from '../lib/customer-profile-update.ts';
 
@@ -108,4 +109,50 @@ test('opening the full form does not send untouched empty fields or missing coor
   );
   assert.deepEqual(request.changes, { ownerKhmer: 'ជា ឈិត' });
   assert.deepEqual(request.previous, { ownerKhmer: '' });
+});
+
+test('diffAddressText highlights only the changed address segment and strikes only the old segment', () => {
+  const diff = diffAddressText(
+    'No 50, Street 1966, Saen Sokh, Phnom Penh',
+    'No 50, Street 1966, Saen Saaaan, Phnom Penh',
+  );
+  assert.deepEqual(diff.newSegments, [
+    { text: 'No 50, Street 1966, ', changed: false },
+    { text: 'Saen Saaaan', changed: true },
+    { text: ', Phnom Penh', changed: false },
+  ]);
+  assert.deepEqual(diff.oldSegments, [
+    { text: 'No 50, Street 1966, ', changed: false },
+    { text: 'Saen Sokh', changed: true },
+    { text: ', Phnom Penh', changed: false },
+  ]);
+});
+
+test('diffAddressText treats #/No and St/Street formatting equivalents as unchanged', () => {
+  const diff = diffAddressText(
+    '#50, St 1966, Phnom Penh Thmei, Saensokh, Phnom Penh',
+    'No 50, Street 1966, Phnom Penh Thmei, Saen Saaaan, Phnom Penh',
+  );
+  assert.deepEqual(diff.newSegments, [
+    { text: 'No 50, Street 1966, Phnom Penh Thmei, ', changed: false },
+    { text: 'Saen Saaaan', changed: true },
+    { text: ', Phnom Penh', changed: false },
+  ]);
+  assert.deepEqual(diff.oldSegments, [
+    { text: '#50, St 1966, Phnom Penh Thmei, ', changed: false },
+    { text: 'Saensokh', changed: true },
+    { text: ', Phnom Penh', changed: false },
+  ]);
+});
+
+test('diffAddressText falls back to word-level diff when no commas are present', () => {
+  const diff = diffAddressText('123 Main St', '125 Main St');
+  assert.deepEqual(diff.newSegments, [
+    { text: '125', changed: true },
+    { text: ' Main St', changed: false },
+  ]);
+  assert.deepEqual(diff.oldSegments, [
+    { text: '123', changed: true },
+    { text: ' Main St', changed: false },
+  ]);
 });

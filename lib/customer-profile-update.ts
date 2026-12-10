@@ -97,3 +97,104 @@ export function profileCorrectionLabel(key: string) {
     key
   );
 }
+
+export type TextDiffSegment = {
+  text: string;
+  changed: boolean;
+};
+
+function mergeDiffSegments(segments: TextDiffSegment[]): TextDiffSegment[] {
+  const merged: TextDiffSegment[] = [];
+  for (const segment of segments) {
+    if (!segment.text) continue;
+    const last = merged[merged.length - 1];
+    if (last && last.changed === segment.changed) {
+      last.text += segment.text;
+    } else {
+      merged.push({ ...segment });
+    }
+  }
+  return merged;
+}
+
+function normalizeAddressToken(token: string): string {
+  const trimmed = token.trim();
+  if (/^,\s*$/.test(token)) return ',';
+  return trimmed
+    .replace(/^#\s*(\S+)/, 'No $1')
+    .replace(/^No\.?\s+/i, 'No ')
+    .replace(/^St\.?\s+/i, 'Street ')
+    .replace(/^Street\.?\s+/i, 'Street ')
+    .replace(/\s+/g, ' ');
+}
+
+/** Diffs two address strings by comma-separated parts (or words when no commas exist). */
+export function diffAddressText(
+  oldText: string,
+  newText: string,
+): { oldSegments: TextDiffSegment[]; newSegments: TextDiffSegment[] } {
+  if (oldText === newText) {
+    return {
+      oldSegments: oldText ? [{ text: oldText, changed: false }] : [],
+      newSegments: newText ? [{ text: newText, changed: false }] : [],
+    };
+  }
+  const wholeLabels = new Set(['', 'Not provided', 'Map pin selected']);
+  if (wholeLabels.has(oldText) || wholeLabels.has(newText)) {
+    return {
+      oldSegments: oldText ? [{ text: oldText, changed: true }] : [],
+      newSegments: newText ? [{ text: newText, changed: true }] : [],
+    };
+  }
+
+  const splitPattern =
+    oldText.includes(',') || newText.includes(',') ? /(,\s*)/ : /(\s+)/;
+  const oldTokens = oldText.split(splitPattern).filter(Boolean);
+  const newTokens = newText.split(splitPattern).filter(Boolean);
+  const oldNorm = oldTokens.map(normalizeAddressToken);
+  const newNorm = newTokens.map(normalizeAddressToken);
+
+  const m = oldTokens.length;
+  const n = newTokens.length;
+  const dp = Array.from({ length: m + 1 }, () =>
+    Array.from({ length: n + 1 }, () => 0),
+  );
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i][j] =
+        oldNorm[i] === newNorm[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+
+  const oldRaw: TextDiffSegment[] = [];
+  const newRaw: TextDiffSegment[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (oldNorm[i] === newNorm[j]) {
+      oldRaw.push({ text: oldTokens[i], changed: false });
+      newRaw.push({ text: newTokens[j], changed: false });
+      i++;
+      j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      oldRaw.push({ text: oldTokens[i], changed: true });
+      i++;
+    } else {
+      newRaw.push({ text: newTokens[j], changed: true });
+      j++;
+    }
+  }
+  while (i < m) {
+    oldRaw.push({ text: oldTokens[i++], changed: true });
+  }
+  while (j < n) {
+    newRaw.push({ text: newTokens[j++], changed: true });
+  }
+
+  return {
+    oldSegments: mergeDiffSegments(oldRaw),
+    newSegments: mergeDiffSegments(newRaw),
+  };
+}

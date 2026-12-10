@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useState } from 'react';
+import Image from 'next/image';
 import {
   addressRequestKeys,
   buildAddressDetailCorrections,
@@ -8,12 +9,14 @@ import {
 import { customerRequest } from '@/lib/customer-api';
 import {
   ArrowLeft,
-  ChevronRight,
+  Bookmark,
   Clock3,
-  Check,
+  Files,
   MapPin,
   Phone,
+  Truck,
   UserRound,
+  UsersRound,
   X,
 } from 'lucide-react';
 import type { Customer } from './CustomersScreen';
@@ -24,6 +27,7 @@ import { PhoneNumberInput } from './PhoneNumberInput';
 import {
   SE_PROFILE_CORRECTIONS,
   buildProfileCorrections,
+  diffAddressText,
   profileCorrectionLabel,
   type CorrectionField,
   type CorrectionValues,
@@ -187,6 +191,168 @@ export function CustomerProfileUpdate({
     'address' in changes ||
     'latitude' in changes ||
     addressRequestKeys.some((key) => key in changes);
+  const targetShippingAddressId =
+    pending?.shippingAddressId || addressId || initialAddress?.id || '';
+  const defaultReviewAddress =
+    addresses.find((address) => address.isDefault) || addresses[0];
+  const reviewAddresses = addresses.length
+    ? [
+        ...(defaultReviewAddress
+          ? [
+              {
+                ...defaultReviewAddress,
+                label: customer.name,
+                kind: 'Default' as const,
+              },
+            ]
+          : []),
+        ...(customer.billingAddresses || []).map((address) => ({
+          ...address,
+          kind: 'Billing' as const,
+        })),
+        ...addresses.map((address) => ({
+          ...address,
+          kind: 'Shipping' as const,
+        })),
+      ]
+    : customer.address || hasAddressChanges
+      ? [
+          {
+            id: targetShippingAddressId || `${customer.id}-address`,
+            label: customer.name,
+            address: customer.address || '',
+            coordinates: customer.coordinates,
+            image: undefined as string | undefined,
+            kind: 'Default' as const,
+          },
+        ]
+      : [];
+  const reviewInfoRows: Array<{
+    key: string;
+    label: string;
+    value?: string;
+    previousValue?: string;
+    changed: boolean;
+    lang?: string;
+    isContractStatus?: boolean;
+  }> = [
+    {
+      key: 'ownerEnglish',
+      label: 'Owner Name',
+      value: changes.ownerEnglish ?? customer.ownerEnglish,
+      previousValue: previous.ownerEnglish ?? customer.ownerEnglish,
+      changed: 'ownerEnglish' in changes,
+    },
+    {
+      key: 'ownerKhmer',
+      label: 'Owner Name (Khmer)',
+      value: changes.ownerKhmer ?? customer.ownerKhmer,
+      previousValue: previous.ownerKhmer ?? customer.ownerKhmer,
+      changed: 'ownerKhmer' in changes,
+      lang: 'km',
+    },
+    {
+      key: 'phone',
+      label: 'Phone Number',
+      value: changes.phone ?? customer.phone,
+      previousValue: previous.phone ?? customer.phone,
+      changed: 'phone' in changes,
+    },
+    {
+      key: 'type',
+      label: 'Customer Type',
+      value: changes.type ?? customer.type,
+      previousValue: previous.type ?? customer.type,
+      changed: 'type' in changes,
+    },
+    {
+      key: 'outletType',
+      label: 'Outlet Type',
+      value: changes.outletType ?? customer.outletType,
+      previousValue: previous.outletType ?? customer.outletType,
+      changed: 'outletType' in changes,
+    },
+    {
+      key: 'channel',
+      label: 'Channel',
+      value: changes.channel ?? customer.channel,
+      previousValue: previous.channel ?? customer.channel,
+      changed: 'channel' in changes,
+    },
+    {
+      key: 'subChannel',
+      label: 'Sub Channel',
+      value: changes.subChannel ?? customer.subChannel,
+      previousValue: previous.subChannel ?? customer.subChannel,
+      changed: 'subChannel' in changes,
+    },
+    ...(customer.region || 'region' in changes
+      ? [
+          {
+            key: 'region',
+            label: 'Region',
+            value: changes.region ?? customer.region,
+            previousValue: previous.region ?? customer.region,
+            changed: 'region' in changes,
+          },
+        ]
+      : []),
+    {
+      key: 'code',
+      label: 'Customer Code',
+      value: customer.code,
+      changed: false,
+    },
+    {
+      key: 'paymentTerm',
+      label: 'Payment Term',
+      value: customer.paymentTerm,
+      changed: false,
+    },
+    {
+      key: 'contractStatus',
+      label: 'Contract Status',
+      value: customer.contractStatus,
+      changed: false,
+      isContractStatus: true,
+    },
+    {
+      key: 'contractType',
+      label: 'Contract Type',
+      value: customer.contractType,
+      changed: false,
+    },
+    {
+      key: 'contractCode',
+      label: 'Contract Code',
+      value: customer.contractCode,
+      changed: false,
+    },
+    {
+      key: 'contractPeriod',
+      label: 'Contract Period',
+      value:
+        customer.contractStart && customer.contractEnd
+          ? `${customer.contractStart} - ${customer.contractEnd}`
+          : undefined,
+      changed: false,
+    },
+    {
+      key: 'budgetCode',
+      label: 'Budget Code',
+      value: customer.budgetCode,
+      changed: false,
+    },
+    {
+      key: 'contractTerm',
+      label: 'Term',
+      value: customer.contractTerm,
+      changed: false,
+    },
+  ];
+  const reviewPhoto = changes.image || customer.image;
+  const identityChanged =
+    'image' in changes || 'name' in changes || 'khmerName' in changes;
   const changeValue = (key: keyof CorrectionValues, value: string) => {
     setValues((draft) => ({ ...draft, [key]: value }));
     setError('');
@@ -325,16 +491,14 @@ export function CustomerProfileUpdate({
         }}
       >
         <div className="se-correction-body">
-          {!pending && !onSaveDraft && (
+          {!pending && !onSaveDraft && !reviewed && (
             <section
               className="se-correction-progress"
               aria-label="Request progress"
             >
               <div className="se-correction-progress-heading">
-                <strong>
-                  {reviewed ? 'Review your changes' : 'Update your details'}
-                </strong>
-                <span>Step {reviewed ? 2 : 1} of 2</span>
+                <strong>Update your details</strong>
+                <span>Step 1 of 2</span>
               </div>
               <div
                 className="se-correction-progress-track"
@@ -342,31 +506,21 @@ export function CustomerProfileUpdate({
                 aria-label="Update request progress"
                 aria-valuemin={0}
                 aria-valuemax={2}
-                aria-valuenow={reviewed ? 2 : 1}
-                aria-valuetext={
-                  reviewed ? 'Step 2 of 2: Review' : 'Step 1 of 2: Edit details'
-                }
+                aria-valuenow={1}
+                aria-valuetext="Step 1 of 2: Edit details"
               >
                 <span className="is-filled" />
-                <span className={reviewed ? 'is-filled' : ''} />
+                <span />
               </div>
               <ol
                 className="se-correction-steps"
                 aria-label="Update request steps"
               >
-                <li
-                  aria-current={!reviewed ? 'step' : undefined}
-                  className={!reviewed ? 'is-active' : 'is-complete'}
-                >
-                  <span>
-                    {reviewed ? <Check size={13} aria-hidden="true" /> : '1'}
-                  </span>
+                <li aria-current="step" className="is-active">
+                  <span>1</span>
                   Edit details
                 </li>
-                <li
-                  aria-current={reviewed ? 'step' : undefined}
-                  className={reviewed ? 'is-active' : ''}
-                >
+                <li>
                   <span>2</span>Review
                 </li>
               </ol>
@@ -390,127 +544,292 @@ export function CustomerProfileUpdate({
 
           {pending || reviewed ? (
             <>
-              <div className="se-correction-review-list">
-                {Object.entries(changes)
-                  .filter(
-                    ([key]) =>
-                      ![
-                        'address',
-                        'latitude',
-                        'longitude',
-                        ...addressRequestKeys,
-                      ].includes(key),
-                  )
-                  .map(([key, value]) => (
-                    <section
-                      className={`se-correction-review-item ${key === 'ownerEnglish' || key === 'ownerKhmer' ? 'is-owner-comparison' : ''}`}
-                      key={key}
+              <div className="se-review-profile-section">
+                <h2 className="se-review-section-heading">
+                  General Information
+                </h2>
+                <section
+                  className="se-review-info-card"
+                  aria-label="General Information"
+                >
+                  <div
+                    className={`se-review-identity ${identityChanged ? 'is-changed' : ''}`}
+                  >
+                    <div
+                      className={`se-review-photo-wrap ${'image' in changes ? 'is-changed' : ''}`}
                     >
-                      <h3>{profileCorrectionLabel(key)}</h3>
-                      <div>
-                        <span className="se-correction-before">
-                          <small>Current value</small>
-                          {(key === 'image' ||
-                            key.startsWith('addressPhoto:')) &&
-                          previous[key] ? (
-                            <img
-                              src={previous[key]}
-                              alt="Current profile"
-                              className="se-photo-review"
-                            />
-                          ) : (
-                            previous[key] || 'Not provided'
-                          )}
+                      {reviewPhoto ? (
+                        <Image
+                          className="se-review-photo"
+                          src={reviewPhoto}
+                          alt={customer.name}
+                          width={64}
+                          height={64}
+                          unoptimized
+                        />
+                      ) : (
+                        <span className="se-review-photo-fallback">
+                          <UsersRound
+                            size={30}
+                            strokeWidth={1.6}
+                            aria-hidden="true"
+                          />
                         </span>
-                        <ChevronRight size={16} aria-hidden="true" />
-                        <span className="se-correction-after">
-                          <small>New value</small>
-                          {(key === 'image' ||
-                            key.startsWith('addressPhoto:')) &&
-                          value ? (
-                            <img
-                              src={value}
-                              alt="Requested profile"
-                              className="se-photo-review"
-                            />
-                          ) : (
-                            value || 'Not provided'
-                          )}
-                        </span>
-                      </div>
-                    </section>
-                  ))}
-                {hasAddressChanges && (
-                  <section className="se-correction-review-item se-address-review">
-                    <h3>
-                      <MapPin size={16} aria-hidden="true" />
-                      Shipping address
-                    </h3>
-                    {(pending?.shippingAddressLabel ||
-                      targetAddress?.label) && (
-                      <p className="se-address-review-label">
-                        {pending?.shippingAddressLabel || targetAddress?.label}
-                      </p>
-                    )}
-                    <div>
-                      <span className="se-correction-before">
-                        <small>Current address</small>
-                        {reviewAddressText(previous.address ?? current.address)}
-                      </span>
-                      <span className="se-correction-after">
-                        <small>New address</small>
-                        {reviewAddressText(
-                          changes.address ??
-                            previous.address ??
-                            current.address,
-                        )}
-                      </span>
+                      )}
                     </div>
-                    {addressRequestKeys.some((key) => key in changes) && (
-                      <details className="se-address-review-coordinates">
-                        <summary>Address details</summary>
-                        <dl>
-                          {addressRequestKeys
-                            .filter((key) => key in changes)
-                            .map((key) => (
-                              <div key={key}>
-                                <dt>{profileCorrectionLabel(key)}</dt>
-                                <dd>
-                                  {previous[key] || 'Not provided'} →{' '}
-                                  {changes[key] || 'Not provided'}
-                                </dd>
-                              </div>
-                            ))}
-                        </dl>
-                      </details>
+                    <div className="se-review-identity-copy">
+                      <div className="se-review-identity-title">
+                        {(changes.khmerName ?? customer.khmerName) && (
+                          <h3
+                            lang="km"
+                            className={'khmerName' in changes ? 'is-changed-text' : ''}
+                          >
+                            {changes.khmerName ?? customer.khmerName}
+                          </h3>
+                        )}
+                        {identityChanged && (
+                          <span className="se-review-edited-badge">Updated</span>
+                        )}
+                      </div>
+                      <p className={'name' in changes ? 'is-changed-text' : ''}>
+                        {changes.name ?? customer.name}
+                      </p>
+                      {'image' in changes && (
+                        <small className="se-review-photo-status">
+                          Profile photo updated
+                        </small>
+                      )}
+                    </div>
+                    {'image' in changes && previous.image && (
+                      <div className="se-review-photo-before">
+                        <small>Before</small>
+                        <Image
+                          src={previous.image}
+                          alt={`Previous ${customer.name}`}
+                          width={40}
+                          height={40}
+                          unoptimized
+                        />
+                      </div>
                     )}
-                    {'latitude' in changes && (
-                      <details className="se-address-review-coordinates">
-                        <summary>Map coordinates</summary>
-                        <dl>
-                          <div>
-                            <dt>Current pin</dt>
-                            <dd>
-                              {reviewCoordinateText(
-                                previous.latitude,
-                                previous.longitude,
-                              )}
-                            </dd>
+                  </div>
+
+                  <dl className="se-review-rows">
+                    {reviewInfoRows.map((row) => (
+                      <div
+                        key={row.key}
+                        className={`se-review-row ${row.changed ? 'is-changed' : ''}`}
+                      >
+                        <dt>
+                          {row.changed && (
+                            <span
+                              className="se-review-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{row.label}</span>
+                        </dt>
+                        <dd
+                          className={
+                            row.isContractStatus &&
+                            row.value?.toUpperCase() === 'ACTIVE'
+                              ? 'is-active-status'
+                              : ''
+                          }
+                        >
+                          <span
+                            lang={row.lang}
+                            className="se-review-row-value"
+                          >
+                            {row.value || 'Not provided'}
+                          </span>
+                          {row.changed && (
+                            <small className="se-review-before-value">
+                              <span className="sr-only">Before: </span>
+                              {row.previousValue || 'Not provided'}
+                            </small>
+                          )}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </div>
+
+              <div className="se-review-profile-section">
+                <h2 className="se-review-section-heading">Address</h2>
+                <div className="se-review-addresses">
+                  {reviewAddresses.map((address) => {
+                    const isTargetShipping =
+                      address.kind !== 'Billing' &&
+                      (address.id === targetShippingAddressId ||
+                        (!targetShippingAddressId &&
+                          address.kind === 'Default'));
+                    const addressTextChanged =
+                      isTargetShipping && 'address' in changes;
+                    const labelChanged =
+                      (address.kind !== 'Default' || addresses.length === 0) &&
+                      isTargetShipping &&
+                      'addressLabel' in changes;
+                    const hasDetailChanges =
+                      isTargetShipping &&
+                      addressRequestKeys.some(
+                        (key) => key !== 'addressLabel' && key in changes,
+                      );
+                    const coordsChanged =
+                      isTargetShipping && 'latitude' in changes;
+                    const photoKey = `addressPhoto:${address.id}`;
+                    const photoChanged =
+                      address.kind !== 'Billing' && photoKey in changes;
+                    const cardChanged =
+                      labelChanged ||
+                      addressTextChanged ||
+                      hasDetailChanges ||
+                      coordsChanged ||
+                      photoChanged;
+                    const displayedAddress = addressTextChanged
+                      ? changes.address
+                      : address.address;
+                    const displayedAddressPhoto = photoChanged
+                      ? changes[photoKey]
+                      : address.image;
+                    const oldAddressDisplay = reviewAddressText(
+                      previous.address ?? address.address,
+                    );
+                    const newAddressDisplay = reviewAddressText(displayedAddress);
+                    const addressDiff = addressTextChanged
+                      ? diffAddressText(oldAddressDisplay, newAddressDisplay)
+                      : null;
+
+                    return (
+                      <article
+                        key={`${address.kind}-${address.id}`}
+                        className={`se-review-address-card ${cardChanged ? 'is-changed' : ''}`}
+                      >
+                        <div className="se-review-address-heading">
+                          <div className="se-review-address-title">
+                            <h3 className={labelChanged ? 'is-changed-text' : ''}>
+                              {labelChanged
+                                ? changes.addressLabel || 'Not provided'
+                                : address.label || customer.name}
+                            </h3>
+                            {labelChanged && (
+                              <small className="se-review-before-value">
+                                <span className="sr-only">Before: </span>
+                                {previous.addressLabel ||
+                                  address.label ||
+                                  'Not provided'}
+                              </small>
+                            )}
+                            {cardChanged && (
+                              <span className="se-review-address-updated">
+                                <span
+                                  className="se-review-dot"
+                                  aria-hidden="true"
+                                />
+                                Updated
+                              </span>
+                            )}
                           </div>
-                          <div>
-                            <dt>New pin</dt>
-                            <dd>
+                          <span
+                            className={`se-review-address-kind is-${address.kind.toLowerCase()}`}
+                          >
+                            {address.kind === 'Default' ? (
+                              <Bookmark size={14} aria-hidden="true" />
+                            ) : address.kind === 'Billing' ? (
+                              <Files size={14} aria-hidden="true" />
+                            ) : (
+                              <Truck size={14} aria-hidden="true" />
+                            )}
+                            {address.kind}
+                          </span>
+                        </div>
+
+                        {displayedAddressPhoto && (
+                          <div
+                            className={`se-review-address-photo-row ${photoChanged ? 'is-changed' : ''}`}
+                          >
+                            <Image
+                              src={displayedAddressPhoto}
+                              alt={address.label || customer.name}
+                              width={56}
+                              height={56}
+                              unoptimized
+                              className="se-review-address-photo"
+                            />
+                            {photoChanged && (
+                              <div className="se-review-address-photo-meta">
+                                <span className="se-review-address-photo-note">
+                                  Updated address photo
+                                </span>
+                                {previous[photoKey] && (
+                                  <small className="se-review-photo-status">
+                                    Replaced previous photo
+                                  </small>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <p
+                          className={`se-review-address-text ${addressTextChanged ? 'is-changed-address' : ''}`}
+                        >
+                          <MapPin size={15} aria-hidden="true" />
+                          <span>
+                            {addressDiff
+                              ? addressDiff.newSegments.map((segment, index) =>
+                                  segment.changed ? (
+                                    <span
+                                      key={index}
+                                      className="is-changed-text"
+                                    >
+                                      {segment.text}
+                                    </span>
+                                  ) : (
+                                    segment.text
+                                  ),
+                                )
+                              : newAddressDisplay}
+                          </span>
+                        </p>
+                        {addressDiff && (
+                          <small className="se-review-before-segments se-review-address-before">
+                            <span className="sr-only">Before: </span>
+                            {addressDiff.oldSegments.map((segment, index) =>
+                              segment.changed ? (
+                                <span key={index} className="se-review-strike">
+                                  {segment.text}
+                                </span>
+                              ) : (
+                                segment.text
+                              ),
+                            )}
+                          </small>
+                        )}
+
+                        {coordsChanged && (
+                          <div className="se-review-address-coords is-changed">
+                            <span>
+                              Map pin:{' '}
                               {reviewCoordinateText(
                                 changes.latitude,
                                 changes.longitude,
                               )}
-                            </dd>
+                            </span>
+                            <small className="se-review-before-value">
+                              <span className="sr-only">Before: </span>
+                              {reviewCoordinateText(
+                                previous.latitude,
+                                previous.longitude,
+                              )}
+                            </small>
                           </div>
-                        </dl>
-                      </details>
-                    )}
-                  </section>
-                )}
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
               </div>
               <section className="se-correction-reason-card">
                 <label

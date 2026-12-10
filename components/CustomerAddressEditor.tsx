@@ -71,16 +71,58 @@ export function CustomerAddressEditor({
   const [error, setError] = useState('');
   const change = (key: keyof AddressDetails, value: string) => {
     const next = { ...details, [key]: value };
-    if (key === 'province') {
-      next.district = '';
-      next.commune = '';
-      next.village = '';
+    if (
+      key === 'province' &&
+      value.trim() &&
+      addressCatalog.some((a) => a.province === value)
+    ) {
+      if (
+        next.district &&
+        !addressCatalog.some(
+          (a) => a.province === value && a.district === next.district,
+        )
+      ) {
+        next.district = '';
+        next.commune = '';
+        next.village = '';
+      }
     }
-    if (key === 'district') {
-      next.commune = '';
-      next.village = '';
+    if (
+      key === 'district' &&
+      value.trim() &&
+      addressCatalog.some((a) => a.district === value)
+    ) {
+      if (
+        next.commune &&
+        !addressCatalog.some(
+          (a) =>
+            (!next.province || a.province === next.province) &&
+            a.district === value &&
+            a.commune === next.commune,
+        )
+      ) {
+        next.commune = '';
+        next.village = '';
+      }
     }
-    if (key === 'commune') next.village = '';
+    if (
+      key === 'commune' &&
+      value.trim() &&
+      addressCatalog.some((a) => a.commune === value)
+    ) {
+      if (
+        next.village &&
+        !addressCatalog.some(
+          (a) =>
+            (!next.province || a.province === next.province) &&
+            (!next.district || a.district === next.district) &&
+            a.commune === value &&
+            a.village === next.village,
+        )
+      ) {
+        next.village = '';
+      }
+    }
     setDetails(next);
     setError('');
     if (key !== 'label') setAddress(composeShippingAddress(next));
