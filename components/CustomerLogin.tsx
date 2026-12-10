@@ -5,6 +5,12 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { Phone } from 'lucide-react';
 import { PhoneNumberInput } from './PhoneNumberInput';
+import { CustomerOtpScreen } from './CustomerOtpScreen';
+import {
+  hasVerifiedPhone,
+  rememberVerifiedPhone,
+  phoneVerificationStorage,
+} from '@/lib/customer-phone-verification.mjs';
 import { DeviceStatusBar } from './DeviceStatusBar';
 
 export function CustomerLogin({
@@ -18,6 +24,20 @@ export function CustomerLogin({
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [verifyingPhone, setVerifyingPhone] = useState<string | null>(null);
+  if (verifyingPhone)
+    return (
+      <CustomerOtpScreen
+        phone={verifyingPhone}
+        onBack={() => setVerifyingPhone(null)}
+        onVerified={async () => {
+          const failure = await onLogin(verifyingPhone);
+          if (!failure)
+            rememberVerifiedPhone(verifyingPhone, phoneVerificationStorage());
+          return failure;
+        }}
+      />
+    );
   return (
     <div
       className="customer-store customer-registration-screen"
@@ -30,6 +50,11 @@ export function CustomerLogin({
           onSubmit={async (event) => {
             event.preventDefault();
             if (busy) return;
+            if (!hasVerifiedPhone(phone, phoneVerificationStorage())) {
+              setError('');
+              setVerifyingPhone(phone);
+              return;
+            }
             setBusy(true);
             setError('');
             try {
@@ -88,12 +113,14 @@ export function CustomerLogin({
           >
             {busy ? t('Logging in…') : t('Log in')}
           </button>
-          <p className="customer-auth-switch">
-            {t('New here?')}
-          </p>
-            <button type="button" className="shop-secondary customer-login-register" onClick={onRegister}>
-              {t('Register')}{' '}
-            </button>
+          <p className="customer-auth-switch">{t('Don’t have an account?')}</p>
+          <button
+            type="button"
+            className="shop-secondary customer-login-register"
+            onClick={onRegister}
+          >
+            {t('Register')}{' '}
+          </button>
         </form>
       </div>
     </div>

@@ -2,6 +2,21 @@ export type CustomerLanguage = 'en' | 'km';
 type Parameters = Record<string, string | number>;
 
 const khmer: Record<string, string> = {
+  'Change phone number': 'ប្តូរលេខទូរសព្ទ',
+  'Verify your phone number': 'ផ្ទៀងផ្ទាត់លេខទូរសព្ទរបស់អ្នក',
+  'Enter the 6-digit code for': 'បញ្ចូលលេខកូដ ៦ ខ្ទង់សម្រាប់',
+  'Verification code': 'លេខកូដផ្ទៀងផ្ទាត់',
+  'Verify and continue': 'ផ្ទៀងផ្ទាត់ និងបន្ត',
+  'Verifying…': 'កំពុងផ្ទៀងផ្ទាត់…',
+  'Didn’t get a code?': 'មិនទទួលបានលេខកូដមែនទេ?',
+  'Resend code': 'ផ្ញើលេខកូដម្តងទៀត',
+  'Resend in {seconds}s': 'ផ្ញើម្តងទៀតក្នុង {seconds} វិនាទី',
+  'Incorrect code. Please try again.': 'លេខកូដមិនត្រឹមត្រូវ។ សូមព្យាយាមម្តងទៀត។',
+  'This code has expired. Request a new code.': 'លេខកូដបានផុតកំណត់។ សូមស្នើសុំលេខកូដថ្មី។',
+  'Too many attempts. Request a new code.': 'ព្យាយាមច្រើនដងពេក។ សូមស្នើសុំលេខកូដថ្មី។',
+  'A new preview code is ready.': 'លេខកូដសាកល្បងថ្មីរួចរាល់ហើយ។',
+  'Preview code: 123456. No SMS is sent.': 'លេខកូដសាកល្បង៖ 123456។ មិនមានការផ្ញើ SMS ទេ។',
+
   'Choose your favorites and place your next order today.': 'ជ្រើសរើសផលិតផលដែលអ្នកចូលចិត្ត ហើយបញ្ជាទិញថ្ងៃនេះ។',
   'Stock up with ease': 'បំពេញស្តុកយ៉ាងងាយស្រួល',
   'Everything your shop needs.': 'គ្រប់យ៉ាងដែលហាងរបស់អ្នកត្រូវការ។',
@@ -202,6 +217,7 @@ const khmer: Record<string, string> = {
   'Welcome back': 'សូមស្វាគមន៍មកវិញ',
   'Log in to continue shopping.': 'ចូលគណនីដើម្បីបន្តទិញទំនិញ។',
   'New here?': 'អ្នកប្រើប្រាស់ថ្មីមែនទេ?',
+  'Don’t have an account?': 'មិនទាន់មានគណនីមែនទេ?',
   Register: 'ចុះឈ្មោះ',
   'Registering…': 'កំពុងចុះឈ្មោះ…',
   'Back to profile': 'ត្រឡប់ទៅប្រវត្តិរូប',

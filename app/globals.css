@@ -11693,3 +11693,9 @@ button.transaction-type-tag {
   color: #111827;
   font-feature-settings: "tnum";
 }
+
+/* App-wide button shape; keep content cards and tab surfaces rectangular. */
+.phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button),
+.device-settings-toolbar button {
+  border-radius:9999px !important;
+}
