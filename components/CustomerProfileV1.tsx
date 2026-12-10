@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import Image from 'next/image';
+import { CustomerProfileMedia } from './CustomerProfileMedia';
 import { CustomerAddressEditor } from './CustomerAddressEditor';
 import {
   addressRequestKeys,
@@ -43,8 +44,13 @@ type Update = Omit<ProfileUpdateRequest, 'status'> & {
 export function CustomerProfileV1({
   customer: suppliedCustomer,
   onBack,
+  attachments,
+  onAttachmentsChange,
 }: ComponentProps<typeof CustomerProfileV2>) {
   const [customer, setCustomer] = useState<Customer>(suppliedCustomer);
+  const [mediaPage, setMediaPage] = useState<'photos' | 'attachments' | null>(
+    null,
+  );
   const [historyOpen, setHistoryOpen] = useState(false);
   const [dismissedReview, setDismissedReview] = useState('');
   const photoInput = useRef<HTMLInputElement>(null);
@@ -303,6 +309,18 @@ export function CustomerProfileV1({
     setReviewing(false);
     setEditing(false);
   };
+  if (mediaPage)
+    return (
+      <CustomerProfileMedia
+        key={mediaPage}
+        mode={mediaPage}
+        onBack={() => setMediaPage(null)}
+        customerName={customer.name}
+        profilePhoto={displayedPhoto}
+        attachments={attachments}
+        onAttachmentsChange={onAttachmentsChange}
+      />
+    );
   if (historyOpen)
     return (
       <section
@@ -700,6 +718,13 @@ export function CustomerProfileV1({
             })}
           </dl>
         </section>
+        <CustomerProfileMedia
+          onOpenAll={setMediaPage}
+          customerName={customer.name}
+          profilePhoto={displayedPhoto}
+          attachments={attachments}
+          onAttachmentsChange={onAttachmentsChange}
+        />
         <h2>Address</h2>
         <div className="se-profile-v1-addresses">
           {addresses.map((originalAddress) => {
