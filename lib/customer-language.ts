@@ -133,6 +133,7 @@ const khmer: Record<string, string> = {
   'Order summary': 'សង្ខេបការបញ្ជាទិញ',
   'Order Summary': 'សង្ខេបការបញ្ជាទិញ',
   'Numeric Keyboard': 'ក្តារចុចលេខ',
+  Done: 'រួចរាល់',
   Clear: 'សម្អាត',
   Backspace: 'លុប',
   'Add to Cart': 'បញ្ចូលក្នុងកន្ត្រក',

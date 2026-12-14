@@ -15,7 +15,6 @@ import {
   Store,
   Home,
   Plus,
-  Minus,
   MapPin,
   Phone,
   List,
@@ -85,7 +84,24 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState<Record<string, number>>({});
   const [inlineProductId, setInlineProductId] = useState<number | null>(null);
+  const [activeUnitKey, setActiveUnitKey] = useState<string | null>(null);
+  const replaceQtyOnNextKeyRef = useRef(false);
   const pendingProductFocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (view !== 'cart' || inlineProductId === null) return;
+    const onDocumentClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest('.card-action-box') ||
+        target?.closest('.shop-numeric-keypad')
+      ) {
+        return;
+      }
+      setInlineProductId(null);
+    };
+    document.addEventListener('click', onDocumentClick);
+    return () => document.removeEventListener('click', onDocumentClick);
+  }, [view, inlineProductId]);
   useEffect(() => {
     if (view !== 'cart' || pendingProductFocus.current === null) return;
     const card = document.getElementById(`shop-product-${pendingProductFocus.current}`);
@@ -95,7 +111,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     quantity?.focus({ preventScroll: true });
     quantity?.select();
     pendingProductFocus.current = null;
-  }, [view, inlineProductId]);
+  }, [view, inlineProductId, activeUnitKey]);
   const [name, setName] = useState('');
   const [shopName, setShopName] = useState('');
   const homeShopName = shopName.trim() || t('Your shop');
@@ -264,80 +280,172 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     return product ? [product] : [];
   });
   const displayedTopProducts = topProducts.length ? topProducts : sampleTopProducts;
+  const getUnitOptions = (p: ProductItem) => [
+    { key: String(p.id), unit: p.unit, price: p.price },
+    ...(p.packUnit
+      ? [
+          {
+            key: `${p.id}:pack`,
+            unit: p.packUnit,
+            price: p.packPrice ?? (p.price > 5 ? 4 : 2.5),
+          },
+        ]
+      : []),
+    ...(p.alternateUnit
+      ? [
+          {
+            key: `${p.id}:alternate`,
+            unit: p.alternateUnit,
+            price: p.alternatePrice ?? p.price,
+          },
+        ]
+      : []),
+  ];
   const updateQuantity = (key: string, quantity: number) => {
     if (!Number.isFinite(quantity)) return;
     setCart((current) => ({ ...current, [key]: Math.max(0, Math.min(10000, Math.trunc(quantity))) }));
   };
-  const renderProductCard = (p: ProductItem) => (
-<article
-                    id={`shop-product-${p.id}`}
-                    className="product-card-item shop-product-row"
-                    key={p.id}
-                  >
-                    <div className="card-thumb-box">
-                      <Image
-                        unoptimized
-                        width={180}
-                        height={180}
-                        src={p.image}
-                        alt={p.name}
-                        className="card-thumb-img"
-                      />
-                    </div>
-                    <div className="card-info-box">
-                      <h3 className="card-product-name">{p.name}</h3>
-                      <span className="card-product-price">
-                        ${formatMoney(p.price)} / {t(p.unit)}
-                      </span>
-                    </div>
-                    <div className="card-action-box">
-                      <button
-                        type="button"
-                        className={
-                          productCount(p.id) > 0
-                            ? 'card-qty-badge'
-                            : 'card-add-btn'
-                        }
-                        aria-label={
-                          productCount(p.id) > 0
-                            ? t('Edit quantity for {name}', { name: p.name })
-                            : t('Add {name} to cart', { name: p.name })
-                        }
-                        aria-expanded={inlineProductId === p.id}
-                        onClick={() => {
-                          setInlineProductId(inlineProductId === p.id ? null : p.id);
-                          if (productCount(p.id) === 0) updateQuantity(String(p.id), 1);
-                        }}
-                      >
-                        {productCount(p.id) > 0 ? (
-                          productCount(p.id)
-                        ) : (
-                          <Plus size={16} />
-                        )}
-                      </button>
-                    </div>
-                    {inlineProductId === p.id && (
-                      <fieldset className="shop-inline-quantities" aria-label={t('Edit quantity for {name}', { name: p.name })}>
-                        {[
-                          { key: String(p.id), unit: p.unit, price: p.price },
-                          ...(p.packUnit ? [{ key: `${p.id}:pack`, unit: p.packUnit, price: p.packPrice ?? (p.price > 5 ? 4 : 2.5) }] : []),
-                          ...(p.alternateUnit ? [{ key: `${p.id}:alternate`, unit: p.alternateUnit, price: p.alternatePrice ?? p.price }] : []),
-                        ].map((option) => (
-                          <div className="shop-inline-quantity-row" key={option.key}>
-                            <div className="shop-inline-unit"><strong>{t(option.unit)}</strong><span>${formatMoney(option.price)}</span></div>
-                            <div className="shop-inline-stepper">
-                              <button type="button" aria-label={`${t('Decrease quantity')} · ${t(option.unit)} · ${p.name}`} disabled={!cart[option.key]} onClick={() => setCart((current) => ({ ...current, [option.key]: Math.max(0, (current[option.key] || 0) - 1) }))}><Minus size={15} aria-hidden="true" /></button>
-                              <input type="text" inputMode="numeric" pattern="[0-9]*" aria-label={`${t('Edit quantity for {name}', { name: p.name })} · ${t(option.unit)}`} value={cart[option.key] || ''} placeholder="0" onFocus={(event) => event.currentTarget.select()} onChange={(event) => {
-                                if (/^\d*$/.test(event.target.value)) updateQuantity(option.key, Number(event.target.value));
-                              }} />
-                              <button type="button" aria-label={`${t('Increase quantity')} · ${t(option.unit)} · ${p.name}`} disabled={(cart[option.key] || 0) >= 10000} onClick={() => setCart((current) => ({ ...current, [option.key]: Math.min(10000, (current[option.key] || 0) + 1) }))}><Plus size={15} aria-hidden="true" /></button>
-                            </div>
-                          </div>
-                        ))}
-                      </fieldset>
-                    )}
-                  </article>
-  );
+  const activeKeyboardProduct =
+    view === 'cart' && inlineProductId !== null
+      ? catalog.find((item) => item.id === inlineProductId) || null
+      : null;
+  const activeKeyboardOptions = activeKeyboardProduct
+    ? getUnitOptions(activeKeyboardProduct)
+    : [];
+  const activeKeyboardKey =
+    activeKeyboardProduct &&
+    activeKeyboardOptions.some((option) => option.key === activeUnitKey)
+      ? (activeUnitKey as string)
+      : activeKeyboardProduct
+        ? String(activeKeyboardProduct.id)
+        : '';
+  const handleKeypadPress = (key: string) => {
+    if (!activeKeyboardKey) return;
+    const currentQty = cart[activeKeyboardKey] || 0;
+    if (key === 'clear') {
+      replaceQtyOnNextKeyRef.current = false;
+      updateQuantity(activeKeyboardKey, 0);
+      return;
+    }
+    if (key === 'backspace') {
+      if (replaceQtyOnNextKeyRef.current) {
+        replaceQtyOnNextKeyRef.current = false;
+        updateQuantity(activeKeyboardKey, 0);
+        return;
+      }
+      updateQuantity(activeKeyboardKey, Math.floor(currentQty / 10));
+      return;
+    }
+    const digit = Number(key);
+    if (!Number.isInteger(digit)) return;
+    if (replaceQtyOnNextKeyRef.current) {
+      replaceQtyOnNextKeyRef.current = false;
+      updateQuantity(activeKeyboardKey, digit);
+      return;
+    }
+    updateQuantity(activeKeyboardKey, Math.min(10000, currentQty * 10 + digit));
+  };
+  const renderProductCard = (p: ProductItem) => {
+    const unitOptions = getUnitOptions(p);
+    const isEditingCard = inlineProductId === p.id;
+    const cardUnitKey =
+      isEditingCard && unitOptions.some((option) => option.key === activeUnitKey)
+        ? (activeUnitKey as string)
+        : String(p.id);
+    const activeOption =
+      unitOptions.find((option) => option.key === cardUnitKey) || unitOptions[0];
+    return (
+      <article
+        id={`shop-product-${p.id}`}
+        className="product-card-item shop-product-row"
+        key={p.id}
+      >
+        <div className="card-thumb-box">
+          <Image
+            unoptimized
+            width={180}
+            height={180}
+            src={p.image}
+            alt={p.name}
+            className="card-thumb-img"
+          />
+        </div>
+        <div className="card-info-box">
+          <h3 className="card-product-name">{p.name}</h3>
+          <span className="card-product-price">
+            ${formatMoney(p.price)} / {t(p.unit)}
+          </span>
+        </div>
+        <div className="card-action-box">
+          {isEditingCard ? (
+            <div className="shop-action-input-wrap">
+              <input
+                type="text"
+                inputMode="none"
+                pattern="[0-9]*"
+                className="shop-action-qty-input"
+                aria-label={`${t('Edit quantity for {name}', { name: p.name })} · ${t(activeOption.unit)}`}
+                value={cart[cardUnitKey] || ''}
+                placeholder="0"
+                onFocus={(event) => {
+                  replaceQtyOnNextKeyRef.current = true;
+                  event.currentTarget.select();
+                }}
+                onChange={(event) => {
+                  if (/^\d*$/.test(event.target.value)) {
+                    replaceQtyOnNextKeyRef.current = false;
+                    updateQuantity(cardUnitKey, Number(event.target.value));
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === 'Escape') {
+                    event.preventDefault();
+                    setInlineProductId(null);
+                  }
+                }}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={
+                productCount(p.id) > 0 ? 'card-qty-badge' : 'card-add-btn'
+              }
+              aria-label={
+                productCount(p.id) > 0
+                  ? t('Edit quantity for {name}', { name: p.name })
+                  : t('Add {name} to cart', { name: p.name })
+              }
+              aria-expanded={false}
+              onClick={() => {
+                if (view !== 'cart') {
+                  setCategory('All');
+                  setSearch('');
+                  setView('cart');
+                }
+                const preferredOption =
+                  unitOptions.find((option) => (cart[option.key] || 0) > 0) ||
+                  unitOptions[0];
+                if (productCount(p.id) === 0) {
+                  updateQuantity(preferredOption.key, 1);
+                }
+                replaceQtyOnNextKeyRef.current = true;
+                setActiveUnitKey(preferredOption.key);
+                setInlineProductId(p.id);
+                pendingProductFocus.current = p.id;
+              }}
+            >
+              {productCount(p.id) > 0 ? (
+                productCount(p.id)
+              ) : (
+                <Plus size={16} />
+              )}
+            </button>
+          )}
+        </div>
+      </article>
+    );
+  };
   const checkout = () => {
     setCheckoutPreviewOpen(false);
     if (!deliveryAddress) setDeliveryAddress(address);
@@ -740,7 +848,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
           </header>
         )}
         <div
-          className={`shop-content ${view === 'orders' ? 'customer-orders-content' : ''}`}
+          className={`shop-content ${view === 'orders' ? 'customer-orders-content' : ''} ${activeKeyboardProduct ? 'is-keyboard-open' : ''}`}
         >
           {authError && (
             <p className="customer-auth-error" role="alert">
@@ -907,6 +1015,13 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                   onEditProduct={(id) => {
                     setCategory('All');
                     setSearch('');
+                    const product = catalog.find((item) => item.id === id);
+                    const options = product ? getUnitOptions(product) : [];
+                    const preferred =
+                      options.find((option) => (cart[option.key] || 0) > 0)
+                        ?.key || String(id);
+                    replaceQtyOnNextKeyRef.current = true;
+                    setActiveUnitKey(preferred);
                     setInlineProductId(id);
                     pendingProductFocus.current = id;
                     setView('cart');
@@ -1144,7 +1259,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
             onClose={() => setCheckoutPreviewOpen(false)}
           />
         )}
-        {view === 'cart' && count > 0 && (
+        {view === 'cart' && count > 0 && !activeKeyboardProduct && (
           <div className="customer-floating-cart">
             <button
               type="button"
@@ -1165,6 +1280,138 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               </span>
             </button>
           </div>
+        )}
+        {activeKeyboardProduct && (
+          <section
+            className="numeric-keyboard-panel shop-numeric-keypad"
+            aria-label={t('Numeric Keyboard')}
+          >
+            <div className="keyboard-toolbar shop-keypad-toolbar">
+              <div className="shop-keypad-meta">
+                <strong>{activeKeyboardProduct.name}</strong>
+                <span>
+                  {t(
+                    (
+                      activeKeyboardOptions.find(
+                        (option) => option.key === activeKeyboardKey,
+                      ) || activeKeyboardOptions[0]
+                    )?.unit || activeKeyboardProduct.unit,
+                  )}
+                  {' · $'}
+                  {formatMoney(
+                    (
+                      activeKeyboardOptions.find(
+                        (option) => option.key === activeKeyboardKey,
+                      ) || activeKeyboardOptions[0]
+                    )?.price ?? activeKeyboardProduct.price,
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="keyboard-done-btn"
+                onClick={() => setInlineProductId(null)}
+              >
+                {t('Done')}
+              </button>
+            </div>
+            {activeKeyboardOptions.length > 1 && (
+              <div
+                className="shop-keypad-units"
+                role="tablist"
+                aria-label={t('Edit quantity for {name}', {
+                  name: activeKeyboardProduct.name,
+                })}
+              >
+                {activeKeyboardOptions.map((option) => (
+                  <button
+                    key={option.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeKeyboardKey === option.key}
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      replaceQtyOnNextKeyRef.current = true;
+                      setActiveUnitKey(option.key);
+                      pendingProductFocus.current = activeKeyboardProduct.id;
+                    }}
+                  >
+                    <span>{t(option.unit)}</span>
+                    {(cart[option.key] || 0) > 0 && (
+                      <strong>{cart[option.key]}</strong>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="keyboard-grid">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num, i) => {
+                const subs = [
+                  '',
+                  'ABC',
+                  'DEF',
+                  'GHI',
+                  'JKL',
+                  'MNO',
+                  'PQRS',
+                  'TUV',
+                  'WXYZ',
+                ];
+                return (
+                  <button
+                    key={num}
+                    type="button"
+                    className="key-btn"
+                    onPointerDown={(event) => event.preventDefault()}
+                    onClick={() => handleKeypadPress(num)}
+                  >
+                    <span className="key-num">{num}</span>
+                    {subs[i] ? <span className="key-sub">{subs[i]}</span> : null}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                className="key-btn key-special"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => handleKeypadPress('clear')}
+                aria-label={t('Clear')}
+              >
+                <span className="key-txt">C</span>
+              </button>
+              <button
+                type="button"
+                className="key-btn"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => handleKeypadPress('0')}
+              >
+                <span className="key-num">0</span>
+              </button>
+              <button
+                type="button"
+                className="key-btn key-special key-backspace"
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => handleKeypadPress('backspace')}
+                aria-label={t('Backspace')}
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z" />
+                  <line x1="18" y1="9" x2="12" y2="15" />
+                  <line x1="12" y1="9" x2="18" y2="15" />
+                </svg>
+              </button>
+            </div>
+          </section>
         )}
         {(['shop', 'cart', 'orders'] as const).some((id) => customerNavVisibility[id]) && (
           <nav className="shop-nav" aria-label={t('Customer navigation')}>
