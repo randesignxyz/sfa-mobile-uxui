@@ -242,6 +242,110 @@
   transform: translateY(0);
 }
 
+.device-admin-toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  border: 1px solid #1e293b;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.14);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.device-admin-toolbar-btn:hover:not(:disabled) {
+  background: #27272a;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.2);
+}
+
+.device-admin-toolbar-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.device-admin-toolbar-btn:disabled {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.device-admin-toolbar-btn.is-running {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+  box-shadow: 0 4px 16px rgba(22, 101, 52, 0.1);
+}
+
+.device-admin-toolbar-btn.is-running:hover:not(:disabled) {
+  background: #dcfce7;
+  border-color: #4ade80;
+  color: #14532d;
+  box-shadow: 0 6px 20px rgba(22, 101, 52, 0.16);
+}
+
+.device-admin-external-icon {
+  opacity: 0.75;
+  flex-shrink: 0;
+}
+
+.device-admin-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+  flex-shrink: 0;
+}
+
+.device-admin-spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: device-admin-spin 0.75s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes device-admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-admin-spinner {
+    animation: none;
+  }
+}
+
+.prototype-admin-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.prototype-admin-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
 .phone {
   position: relative;
   width: 440px;
@@ -256,10 +360,10 @@
     0 28px 80px rgb(29 27 30 / 16%),
     0 4px 14px rgb(29 27 30 / 8%);
   transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              min-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
-              border-radius 0.35s ease;
+    height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    min-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    border-radius 0.35s ease;
 }
 
 /* iPhone 16 Pro Max */
@@ -919,7 +1023,7 @@
   background: #ffffff;
 }
 
-.product-row + .product-row {
+.product-row+.product-row {
   margin-top: 16px;
 }
 
@@ -1008,7 +1112,7 @@
   justify-content: space-between;
 }
 
-.product-meta > span:first-child {
+.product-meta>span:first-child {
   color: #5d5d5d;
   font-size: 12px;
   font-weight: 400;
@@ -1099,6 +1203,7 @@
     opacity: 0;
     transform: translateX(16px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -2044,6 +2149,7 @@
   from {
     transform: translateY(100%);
   }
+
   to {
     transform: translateY(0);
   }
@@ -2527,7 +2633,7 @@
   border-top: 1px solid #f4f4f5;
 }
 
-.cart-uom-item-block + .cart-uom-item-block {
+.cart-uom-item-block+.cart-uom-item-block {
   margin-top: 4px;
 }
 
@@ -2620,7 +2726,7 @@
   border-top: 1px solid #f4f4f5;
 }
 
-.cart-item-meta-row + .cart-item-meta-row {
+.cart-item-meta-row+.cart-item-meta-row {
   border-top: none;
   padding-top: 4px;
 }
@@ -2655,7 +2761,7 @@
   margin-top: 2px;
 }
 
-.cart-item-attached-promos + .cart-item-amount-row {
+.cart-item-attached-promos+.cart-item-amount-row {
   margin-top: 6px;
 }
 
@@ -3511,7 +3617,7 @@ button.transaction-type-tag {
   color: #ffffff;
 }
 
-.transaction-type-tag + .transaction-type-tag {
+.transaction-type-tag+.transaction-type-tag {
   margin-left: 2px;
 }
 
@@ -3704,9 +3810,29 @@ button.transaction-type-tag {
   border-radius: 12px;
   background: #faf7e9;
 }
-.settings-profile-version-shortcut label { font-size: 13px; font-weight: 600; color: #514b32; }
-.settings-profile-version-shortcut select { min-height: 40px; max-width: 100%; padding: 8px; border: 1px solid #d5ccaa; border-radius: 8px; background: white; color: #39372c; font-size: 13px; }
-.settings-profile-version-shortcut select:focus-visible { outline: 2px solid #b49a00; outline-offset: 2px; }
+
+.settings-profile-version-shortcut label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #514b32;
+}
+
+.settings-profile-version-shortcut select {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid #d5ccaa;
+  border-radius: 8px;
+  background: white;
+  color: #39372c;
+  font-size: 13px;
+}
+
+.settings-profile-version-shortcut select:focus-visible {
+  outline: 2px solid #b49a00;
+  outline-offset: 2px;
+}
+
 .global-settings-tabs-bar {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3981,15 +4107,15 @@ button.transaction-type-tag {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
 }
 
-.promo-switch-input:checked + .promo-switch-slider {
+.promo-switch-input:checked+.promo-switch-slider {
   background-color: #b49a00;
 }
 
-.promo-switch-input:checked + .promo-switch-slider:before {
+.promo-switch-input:checked+.promo-switch-slider:before {
   transform: translateX(20px);
 }
 
-.promo-switch-input:disabled + .promo-switch-slider {
+.promo-switch-input:disabled+.promo-switch-slider {
   opacity: 0.45;
   cursor: not-allowed;
 }
@@ -4683,7 +4809,11 @@ button.transaction-type-tag {
   background: #dedede;
 }
 
-.so-th-item, .so-th-qty, .so-th-price, .so-th-discount, .so-th-total {
+.so-th-item,
+.so-th-qty,
+.so-th-price,
+.so-th-discount,
+.so-th-total {
   padding: 6px 4px;
   font-weight: 700;
   color: #000000;
@@ -4880,7 +5010,11 @@ button.transaction-type-tag {
   font-weight: 600;
 }
 
-.so-td-item, .so-td-qty, .so-td-price, .so-td-discount, .so-td-total {
+.so-td-item,
+.so-td-qty,
+.so-td-price,
+.so-td-discount,
+.so-td-total {
   padding: 6px 4px;
   color: #000000;
   font-size: 11px;
@@ -4939,7 +5073,8 @@ button.transaction-type-tag {
   white-space: nowrap;
 }
 
-.so-price-free, .so-total-free {
+.so-price-free,
+.so-total-free {
   color: #71717a;
   font-size: 10.5px;
 }
@@ -5670,6 +5805,7 @@ button.transaction-type-tag {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -5690,6 +5826,7 @@ button.transaction-type-tag {
   from {
     transform: translateY(100%);
   }
+
   to {
     transform: translateY(0);
   }
@@ -6235,6 +6372,7 @@ button.transaction-type-tag {
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -6962,6 +7100,7 @@ button.transaction-type-tag {
     transform: scale(0.92);
     opacity: 0;
   }
+
   to {
     transform: scale(1);
     opacity: 1;
@@ -6999,9 +7138,12 @@ button.transaction-type-tag {
 }
 
 @keyframes pulseIcon {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.06);
   }
@@ -7222,10 +7364,13 @@ button.transaction-type-tag {
 }
 
 @keyframes timerPulseNormal {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
     opacity: 1;
   }
+
   50% {
     transform: scale(1.35);
     opacity: 0.7;
@@ -7233,27 +7378,36 @@ button.transaction-type-tag {
 }
 
 @keyframes timerPulseWarning {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.45);
   }
 }
 
 @keyframes timerPulseExpired {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.5);
   }
 }
 
 @keyframes timerPulseCard {
-  0%, 100% {
+
+  0%,
+  100% {
     box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
   }
+
   50% {
     box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
   }
@@ -7315,6 +7469,7 @@ button.transaction-type-tag {
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -7337,6 +7492,7 @@ button.transaction-type-tag {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -7361,9 +7517,11 @@ button.transaction-type-tag {
     transform: scale(0.7);
     opacity: 0;
   }
+
   70% {
     transform: scale(1.12);
   }
+
   100% {
     transform: scale(1);
     opacity: 1;
@@ -8136,6 +8294,7 @@ button.transaction-type-tag {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -8244,6 +8403,7 @@ button.transaction-type-tag {
     opacity: 0;
     transform: translateY(-6px) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -10163,6 +10323,7 @@ button.transaction-type-tag {
     opacity: 0;
     transform: translateY(24px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -11697,5 +11858,5 @@ button.transaction-type-tag {
 /* App-wide button shape; keep content cards and tab surfaces rectangular. */
 .phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button),
 .device-settings-toolbar button {
-  border-radius:9999px !important;
+  border-radius: 9999px !important;
 }
