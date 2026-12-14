@@ -112,8 +112,8 @@
 .customer-cart-edit:hover { background: #eee6bc; }
 .customer-cart-edit:focus-visible { outline: 2px solid #938000; outline-offset: 3px; }
 
-.shop-registration-brand { display: flex; justify-content: center; padding: 8px 0 12px; }
-.shop-registration-logo { display: block; width: 96px; height: 96px; object-fit: contain; flex-shrink: 0; }
+.shop-registration-brand { display: flex; justify-content: center; padding: 4px 0 0; }
+.shop-registration-logo { display: block; width: 76px; height: 76px; object-fit: contain; flex-shrink: 0; }
 .shop-registration .shop-form > h2,
 .shop-registration .shop-form > p { text-align: center; }
 .shop-registration { display: flex; flex-direction: column; }
@@ -133,8 +133,6 @@
 .registration-header h1 { font-size: 12px; font-weight: 500; letter-spacing: .2px; color: #777365; margin: 0; }
 .shop-registration { padding: 8px 24px 24px; }
 .shop-registration .shop-form { max-width: 390px; align-self: center; gap: 18px; padding-block: 10px; }
-.shop-registration-brand { padding: 4px 0 0; }
-.shop-registration-logo { width: 76px; height: 76px; }
 .registration-intro { text-align: center; margin-bottom: 4px; }
 .registration-intro h2 { font-size: 22px; line-height: 1.3; letter-spacing: -.7px; color: #302d21; }
 .registration-intro p { font-size: 12px; color: #898575; line-height: 1.6; margin-top: 8px; }
@@ -225,10 +223,23 @@
 .customer-auth-switch button { color: #948000; font-weight: 600; padding: 6px 3px; }
 .customer-auth-switch button:focus-visible { outline: 2px solid #b49a00; outline-offset: 2px; border-radius: 3px; }
 .shop-registration .customer-auth-error { color: #b34d39; text-align: left; font-size: 11px; background: #fff3ef; border: 1px solid #f1d9cf; border-radius: 9px; padding: 10px 12px; }
-.customer-login-form .registration-intro { margin-bottom: 14px; }
-.customer-login-form .shop-registration-brand { margin-bottom: 5px; }
-.customer-login-form .customer-login-register { min-height:48px; padding:12px 14px; border:1px solid #d8cf9e; border-radius:12px; background:#fffdf3; color:#827100; font-size:14px; font-weight:600; }
-.customer-login-form .customer-login-register:hover { background:#f7f1d7; }
+.customer-login-topbar { display:flex; justify-content:flex-end; align-items:center; padding:6px 20px 0; flex-shrink:0; }
+.shop-registration.customer-login-content { padding: 8px 24px max(24px, env(safe-area-inset-bottom)); }
+.shop-registration .customer-login-form { flex:1 0 auto; min-height:100%; margin-block:0; padding-block:8px 0; justify-content:space-between; gap:24px; }
+.customer-login-header { display:flex; flex-direction:column; align-items:center; gap:14px; padding-top:8px; }
+.customer-login-form .shop-registration-brand { padding-top:0; margin-bottom:0; }
+.customer-login-center { display:flex; flex-direction:column; gap:18px; margin-block:auto; }
+.customer-login-form .registration-intro { margin-bottom: 0; }
+.customer-login-field { display:flex; flex-direction:column; gap:7px; }
+.customer-login-clear { display:grid; place-items:center; flex-shrink:0; width:28px; height:28px; padding:0; border:0; border-radius:999px; background:#f3f1e7; color:#7f7a64; }
+.customer-login-clear:hover { background:#e8e4d3; color:#4f4b3c; }
+.customer-login-form .shop-primary { border-radius:999px; min-height:48px; font-size:14px; }
+.customer-login-footer { display:flex; flex-direction:column; gap:12px; padding-top:8px; }
+.customer-auth-divider { display:flex; align-items:center; gap:12px; margin:0; color:#9b9684; font-size:11px; }
+.customer-auth-divider::before,
+.customer-auth-divider::after { content:''; flex:1; height:1px; background:#ebe8dc; }
+.customer-login-form .customer-login-register { min-height:46px; padding:12px 14px; border:1px solid #e2dcc3; border-radius:999px; background:white; color:#7e6e0a; font-size:13px; font-weight:600; }
+.customer-login-form .customer-login-register:hover { background:#faf7eb; border-color:#d4ca9c; }
 .customer-login-form .customer-login-register:focus-visible { outline:2px solid #b49a00; outline-offset:3px; }
 
 /* Shared location spinner animation. Approval screen styles live with its component. */

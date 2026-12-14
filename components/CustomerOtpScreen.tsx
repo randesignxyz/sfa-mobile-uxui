@@ -5,17 +5,14 @@ import { REGEXP_ONLY_DIGITS } from 'input-otp';
 import { Button } from './ui/button';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from './ui/input-otp';
 import { DeviceStatusBar } from './DeviceStatusBar';
-import { formatPhone } from '@/lib/format-phone';
 import { previewVerificationCode } from '@/lib/customer-phone-verification.mjs';
 import { useCustomerLanguage } from '@/context/CustomerLanguageContext';
 import './CustomerOtpScreen.css';
 
 export function CustomerOtpScreen({
-  phone,
   onBack,
   onVerified,
 }: {
-  phone: string;
   onBack: () => void;
   onVerified: () => Promise<string | null>;
 }) {
@@ -57,18 +54,7 @@ export function CustomerOtpScreen({
           <ShieldCheck size={32} aria-hidden="true" />
         </div>
         <h1>{t('Verify your phone number')}</h1>
-        <p>
-          {t('Enter the 6-digit code for')}
-          <strong>{formatPhone(phone)}</strong>
-        </p>
-        <Button
-          variant="link"
-          className="customer-otp-change"
-          disabled={busy}
-          onClick={onBack}
-        >
-          {t('Change phone number')}
-        </Button>
+        <p>{t('Enter the 6-digit code')}</p>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -164,7 +150,7 @@ export function CustomerOtpScreen({
               setRemaining(30);
               setResendAt(Date.now() + 30000);
               expires.current = Date.now() + 300000;
-              setNotice('A new preview code is ready.');
+              setNotice('A new demo code is ready.');
               input.current?.focus();
             }}
           >
@@ -173,10 +159,10 @@ export function CustomerOtpScreen({
               : t('Resend code')}
           </Button>
         </div>
-        <p className="customer-otp-demo">
-          {t('Preview code: 123456. No SMS is sent.')}
-        </p>
       </div>
+      <p className="customer-otp-demo">
+        {t('Demo code: 123456')}
+      </p>
     </div>
   );
 }
