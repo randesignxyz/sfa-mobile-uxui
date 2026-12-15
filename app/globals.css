@@ -11855,8 +11855,58 @@ button.transaction-type-tag {
   font-feature-settings: "tnum";
 }
 
-/* App-wide button shape; keep content cards and tab surfaces rectangular. */
-.phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button),
+/* App-wide button shape; keep content cards, input triggers, and tab surfaces rectangular. */
+.phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button):not(.checkout-picker-trigger):not(.checkout-time-slot-btn):not(.checkout-date-quick-picks > button):not(.checkout-calendar button):not(.checkout-sheet-backdrop):not(.cart-swipe-action-btn),
 .device-settings-toolbar button {
   border-radius: 9999px !important;
+}
+
+/* Keep mobile screens scrollable without rendering desktop scrollbar tracks. */
+.phone *,
+.customer-store *,
+.sheet-chips-wrap,
+.customer-bottom-sheet-modal,
+.shipping-address-sheet-card,
+.shipping-addresses-list,
+.report-customize-body,
+.call-rate-stores-list,
+.outlet-float-sheet,
+.gratis-items-scroll-list,
+.bsc-main-content,
+.se-detail-main-content,
+.orders-feed,
+.order-detail-content,
+.checkout-sheet,
+.shop-content,
+.shop-categories,
+.shop-keypad-units,
+.customer-otp-content,
+.approval-notice {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none;
+}
+
+.phone *::-webkit-scrollbar,
+.customer-store *::-webkit-scrollbar,
+.sheet-chips-wrap::-webkit-scrollbar,
+.customer-bottom-sheet-modal::-webkit-scrollbar,
+.shipping-address-sheet-card::-webkit-scrollbar,
+.shipping-addresses-list::-webkit-scrollbar,
+.report-customize-body::-webkit-scrollbar,
+.call-rate-stores-list::-webkit-scrollbar,
+.outlet-float-sheet::-webkit-scrollbar,
+.gratis-items-scroll-list::-webkit-scrollbar,
+.bsc-main-content::-webkit-scrollbar,
+.se-detail-main-content::-webkit-scrollbar,
+.orders-feed::-webkit-scrollbar,
+.order-detail-content::-webkit-scrollbar,
+.checkout-sheet::-webkit-scrollbar,
+.shop-content::-webkit-scrollbar,
+.shop-categories::-webkit-scrollbar,
+.shop-keypad-units::-webkit-scrollbar,
+.customer-otp-content::-webkit-scrollbar,
+.approval-notice::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }

@@ -16,10 +16,17 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 18px 16px 24px;
+}
+.se-correction-body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 .se-correction-customer {
   display: flex;
@@ -415,7 +422,8 @@
 .se-correction-modal-header button:focus-visible { outline:2px solid #a18b00; outline-offset:2px; }
 
 .se-profile-edit-chooser { display:flex; flex-direction:column; max-height:85dvh; }
-.se-profile-edit-options { overflow-y:auto; min-height:0; padding:16px; display:flex; flex-direction:column; gap:10px; }
+.se-profile-edit-options { overflow-y:auto; min-height:0; padding:16px; display:flex; flex-direction:column; gap:10px; scrollbar-width:none; -ms-overflow-style:none; }
+.se-profile-edit-options::-webkit-scrollbar { display:none; width:0; height:0; }
 .se-profile-edit-options > p { margin:0 0 4px; color:#818571; font-size:12px; line-height:1.6; }
 .se-profile-edit-options h3 { margin:10px 0 0; color:#626b54; font-size:12px; font-weight:600; }
 .se-profile-edit-options > button { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:12px; border:1px solid #e4e6da; border-radius:12px; background:white; text-align:left; color:#939071; }

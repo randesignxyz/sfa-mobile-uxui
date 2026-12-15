@@ -14,7 +14,8 @@
 .se-discovery-toolbar button:focus-visible,.se-discovery-filters :is(button,select):focus-visible { outline:2px solid #a18b00; outline-offset:2px; }
 
 .se-customer-type-toolbar { display:flex; align-items:center; gap:8px; padding-right:16px; }
-.se-customer-type-toolbar .customers-sub-chips-row { flex:1; min-width:0; overflow-x:auto; padding-right:0; }
+.se-customer-type-toolbar .customers-sub-chips-row { flex:1; min-width:0; overflow-x:auto; padding-right:0; scrollbar-width:none; -ms-overflow-style:none; }
+.se-customer-type-toolbar .customers-sub-chips-row::-webkit-scrollbar { display:none; width:0; height:0; }
 .se-customer-type-toolbar .se-view-toggle { flex-shrink:0; }
 .se-customer-type-toolbar .se-view-toggle button { width:36px; height:36px; padding:0; }
 .se-customer-type-toolbar .se-view-toggle button:focus-visible { outline:2px solid #a18b00; outline-offset:2px; }
@@ -36,7 +37,8 @@
 .se-map-full-body .se-map-radius-note { position:absolute; top:65px; right:12px; z-index:2; background:#fffffff0; border-radius:8px; padding:6px 10px; margin:0; }
 .se-map-full-body .se-map-caption { position:absolute; left:12px; right:76px; bottom:12px; z-index:2; width:fit-content; background:#fffffff0; border-radius:8px; padding:7px 10px; margin:0; font-size:10px; pointer-events:none; }
 
-.se-filter-sheet { position:fixed; top:auto; right:auto; margin:0; padding:0; border:0; border-radius:24px 24px 0 0; background:white; color:#343b2e; overflow-y:auto; box-sizing:border-box; box-shadow:0 -8px 32px #0002; animation:se-filter-rise 180ms ease-out; }
+.se-filter-sheet { position:fixed; top:auto; right:auto; margin:0; padding:0; border:0; border-radius:24px 24px 0 0; background:white; color:#343b2e; overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; box-sizing:border-box; box-shadow:0 -8px 32px #0002; animation:se-filter-rise 180ms ease-out; }
+.se-filter-sheet::-webkit-scrollbar { display:none; width:0; height:0; }
 .se-filter-sheet::backdrop { background:#17201466; }
 .se-filter-sheet-content { padding:10px 0 max(20px, env(safe-area-inset-bottom)); }
 .se-filter-sheet-handle { display:block; width:36px; height:4px; margin:0 auto 12px; border-radius:4px; background:#d9dcce; }

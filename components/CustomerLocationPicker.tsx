@@ -149,13 +149,15 @@ export function CustomerLocationPicker({
     } catch (error) {
       if (id !== requestId.current) return;
       const code = (error as { code?: number })?.code;
-      setStatus(
-        code === 1
-          ? 'Location access is blocked. Enable location for this site in browser settings, then try again, or choose a pin on the map.'
-          : code === 3
+      if (code === 1) {
+        setStatus('');
+      } else {
+        setStatus(
+          code === 3
             ? 'Location took too long. Try again, or tap the map to select your location.'
             : 'Could not find your location. Check device location services and try again, or select a pin on the map.',
-      );
+        );
+      }
     } finally {
       if (id === requestId.current) setLocating(false);
     }
@@ -267,10 +269,11 @@ export function CustomerLocationPicker({
           )}
         </button>
       </div>
-      {(!compact ||
-        !value ||
-        locating ||
-        /blocked|unavailable|could|long|needs/i.test(status)) && (
+      {Boolean(status) &&
+        (!compact ||
+          !value ||
+          locating ||
+          /unavailable|could|long|needs/i.test(status)) && (
         <p className="customer-location-status" aria-live="polite">
           {t(status)}
         </p>

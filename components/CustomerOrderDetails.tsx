@@ -116,7 +116,7 @@ export function CustomerOrderDetails({
             {order.notes && (
               <div className="order-detail-notes">
                 <dt>
-                  <StickyNote size={15} aria-hidden="true" /> {t('Notes')}{' '}
+                  <StickyNote size={15} aria-hidden="true" /> {t('Remark')}{' '}
                 </dt>
                 <dd>{order.notes}</dd>
               </div>

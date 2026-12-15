@@ -23,7 +23,8 @@
 .settings-category-copy small { font-size:10px; line-height:1.4; font-weight:400; color:#8a8d7f; }
 .global-settings-sheet .global-settings-tab-btn .tab-pill-count { position:absolute; top:5px; right:6px; font-size:8px; padding:1px 4px; }
 .global-settings-sheet .modal-header-divider { margin:0; flex-shrink:0; }
-.global-settings-sheet .global-settings-content { min-height:0; padding:8px 1px 16px; gap:14px; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#d1d4c6 transparent; }
+.global-settings-sheet .global-settings-content { min-height:0; padding:8px 1px 16px; gap:14px; overscroll-behavior:contain; scrollbar-width:none; -ms-overflow-style:none; }
+.global-settings-sheet .global-settings-content::-webkit-scrollbar { display:none; width:0; height:0; }
 .settings-section-heading h3 { margin:0 0 3px; color:#38412d; font-size:16px; }
 .settings-section-heading p { margin:0; font-size:12px; color:#858976; }
 .global-settings-sheet .report-version-cards-grid { grid-template-columns:minmax(0,1fr); }

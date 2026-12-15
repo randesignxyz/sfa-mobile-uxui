@@ -4,7 +4,8 @@
 .prospect-detail-titlebar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 12px; min-height: 62px; padding: 8px 16px 14px; }
 .prospect-detail-titlebar > button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #e9ecf0; border-radius: 14px; background: #fff; color: #354052; cursor: pointer; flex-shrink: 0; }
 .prospect-detail-titlebar h1 { text-align: center; font-size: 18px; font-weight: 650; margin: 0; }
-.prospect-detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px 8px; }
+.prospect-detail-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 16px 8px; scrollbar-width: none; -ms-overflow-style: none; }
+.prospect-detail-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .prospect-outlet-photo { width: 80px; height: 80px; display: grid; place-items: center; overflow: hidden; background: #eef0f3; color: #85909f; border-radius: 18px; flex-shrink: 0; }
 .prospect-outlet-photo img { width: 100%; height: 100%; object-fit: cover; }
 .prospect-detail-card { margin-bottom: 12px; background: #fff; border: 1px solid #e9ecf0; border-radius: 16px; padding: 12px; }
@@ -89,7 +90,8 @@ button.prospect-outlet-photo:disabled { cursor: default; }
 .se-profile-tabs button[aria-selected='true'] { background:transparent; color:#897426; font-weight:650; box-shadow:none; }
 .se-outlet-profile [role='tabpanel']:focus-visible { outline:2px solid #a18b00; outline-offset:3px; border-radius:12px; }
 
-.se-profile-tabs { overflow-x:auto; scrollbar-width:none; }
+.se-profile-tabs { overflow-x:auto; scrollbar-width:none; -ms-overflow-style:none; }
+.se-profile-tabs::-webkit-scrollbar { display:none; width:0; height:0; }
 .se-profile-tabs button { flex:0 0 auto; padding-inline:4px; }
 .se-profile-photo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .se-profile-photo-grid button { min-width:0; overflow:hidden; border:1px solid #e9e5d7; border-radius:12px; background:#faf9f3; padding:0; text-align:left; cursor:zoom-in; }

@@ -1,8 +1,8 @@
 'use client';
 import { useCustomerLanguage } from '@/context/CustomerLanguageContext';
 
-import { useEffect, useMemo, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { MoreVertical, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -67,6 +67,7 @@ interface CartScreenProps {
   onManualPromotion?: () => void;
   onOrientationChange?: (isLandscape: boolean) => void;
   onEditProduct?: (productId: number) => void;
+  onRemoveProduct?: (productId: number) => void;
   initialLinePromotions?: LinePromotionsMap;
   onUpdateLinePromotions?: (promotions: LinePromotionsMap) => void;
   initialComboGroups?: ComboGroup[];
@@ -636,6 +637,7 @@ export function CartScreen({
   onManualPromotion,
   onOrientationChange,
   onEditProduct,
+  onRemoveProduct,
   initialLinePromotions,
   onUpdateLinePromotions,
   initialComboGroups,
@@ -659,6 +661,40 @@ export function CartScreen({
     useState(false);
   const [isPromoDetailsModalOpen, setIsPromoDetailsModalOpen] = useState(false);
   const [isInvoicePreviewOpen, setIsInvoicePreviewOpen] = useState(false);
+  const [swipedCardId, setSwipedCardId] = useState<string | null>(null);
+  const [dragState, setDragState] = useState<{
+    cardId: string;
+    offsetX: number;
+  } | null>(null);
+  const swipeStartRef = useRef<{
+    cardId: string;
+    x: number;
+    y: number;
+    baseOffset: number;
+    maxOffset: number;
+    source: 'pointer' | 'touch';
+  } | null>(null);
+  const isSwipeDraggingRef = useRef(false);
+
+  useEffect(() => {
+    if (!swipedCardId) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('.cart-swipe-row.is-swiped')) return;
+      setSwipedCardId(null);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setSwipedCardId(null);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [swipedCardId]);
   const [isSelectSchemeModalOpen, setIsSelectSchemeModalOpen] = useState(false);
   const [searchSchemeQuery, setSearchSchemeQuery] = useState('');
   const [selectedSchemeId, setSelectedSchemeId] = useState<string>(
@@ -1367,8 +1403,43 @@ export function CartScreen({
         {/* Cart Line Item Cards */}
         <div className="cart-lines-list">
           {cardGroups.map((card) => {
-            return (
-              <article key={card.id} className="cart-item-card">
+            const hasSwipeActions =
+              !allowManualPromotions && Boolean(onEditProduct || onRemoveProduct);
+            const actionCount =
+              (onEditProduct ? 1 : 0) + (onRemoveProduct ? 1 : 0);
+            const maxSwipeOffset = actionCount === 1 ? 76 : 148;
+            const isCardSwiped = hasSwipeActions && swipedCardId === card.id;
+            const isDraggingThisCard = dragState?.cardId === card.id;
+            const showSwipeActions =
+              isCardSwiped ||
+              (isDraggingThisCard && dragState.offsetX < -4);
+            const primaryProduct = card.productGroups[0];
+
+            const cardElement = (
+              <article
+                key={hasSwipeActions ? undefined : card.id}
+                className={`cart-item-card ${isCardSwiped ? 'is-swiped-left' : ''} ${actionCount === 1 ? 'has-single-swipe-action' : ''}`}
+                style={
+                  isDraggingThisCard
+                    ? {
+                        transform: `translateX(${dragState.offsetX}px)`,
+                        transition: 'none',
+                      }
+                    : undefined
+                }
+              >
+                {isCardSwiped && (
+                  <button
+                    type="button"
+                    className="cart-swipe-close-overlay"
+                    aria-label={t('Close')}
+                    onClick={() => {
+                      if (!isSwipeDraggingRef.current) {
+                        setSwipedCardId(null);
+                      }
+                    }}
+                  />
+                )}
                 {card.productGroups.map((group, pIdx) => {
                   return (
                     <div key={group.productId} className="combo-sub-product">
@@ -1380,6 +1451,7 @@ export function CartScreen({
                             <img
                               src={group.productImage}
                               alt={group.productName}
+                              draggable={false}
                               className={`cart-thumb-img ${
                                 group.imageFit === 'cover' ? 'is-cover' : ''
                               }`}
@@ -1394,17 +1466,23 @@ export function CartScreen({
                             <h2 className="cart-item-name">
                               {group.productName}
                             </h2>
-                            {!allowManualPromotions && onEditProduct && (
+                            {hasSwipeActions && pIdx === 0 && (
                               <button
                                 type="button"
-                                className="customer-cart-edit"
-                                aria-label={t('Edit quantity for {name}', {
+                                className="customer-cart-more-btn"
+                                aria-label={t('More actions for {name}', {
                                   name: group.productName,
                                 })}
-                                title={t('Edit quantity')}
-                                onClick={() => onEditProduct(group.productId)}
+                                aria-expanded={isCardSwiped}
+                                title={t('More actions')}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSwipedCardId((current) =>
+                                    current === card.id ? null : card.id,
+                                  );
+                                }}
                               >
-                                <Pencil size={16} aria-hidden="true" />
+                                <MoreVertical size={17} aria-hidden="true" />
                               </button>
                             )}
                           </div>
@@ -1603,6 +1681,205 @@ export function CartScreen({
                   </span>
                 </div>}
               </article>
+            );
+
+            if (!hasSwipeActions) {
+              return cardElement;
+            }
+
+            const startSwipe = (
+              x: number,
+              y: number,
+              source: 'pointer' | 'touch',
+              target: EventTarget | null,
+            ) => {
+              if (
+                (target as HTMLElement | null)?.closest(
+                  '.cart-swipe-action-btn, .customer-cart-more-btn',
+                )
+              ) {
+                return;
+              }
+              if (swipeStartRef.current && swipeStartRef.current.source !== source) {
+                return;
+              }
+              swipeStartRef.current = {
+                cardId: card.id,
+                x,
+                y,
+                baseOffset: isCardSwiped ? -maxSwipeOffset : 0,
+                maxOffset: maxSwipeOffset,
+                source,
+              };
+              isSwipeDraggingRef.current = false;
+            };
+
+            const moveSwipe = (
+              x: number,
+              y: number,
+              source: 'pointer' | 'touch',
+              onLockHorizontal?: () => void,
+            ) => {
+              const start = swipeStartRef.current;
+              if (!start || start.cardId !== card.id || start.source !== source) {
+                return;
+              }
+              const deltaX = x - start.x;
+              const deltaY = y - start.y;
+              if (!isSwipeDraggingRef.current) {
+                if (Math.abs(deltaX) > 6 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                  isSwipeDraggingRef.current = true;
+                  onLockHorizontal?.();
+                } else {
+                  return;
+                }
+              }
+              const nextOffset = Math.max(
+                -start.maxOffset - 12,
+                Math.min(0, start.baseOffset + deltaX),
+              );
+              setDragState({ cardId: card.id, offsetX: nextOffset });
+            };
+
+            const endSwipe = (
+              x: number,
+              y: number,
+              source: 'pointer' | 'touch',
+            ) => {
+              const start = swipeStartRef.current;
+              if (!start || start.cardId !== card.id || start.source !== source) {
+                return;
+              }
+              const deltaX = x - start.x;
+              const deltaY = y - start.y;
+              const nextOffset = Math.max(
+                -start.maxOffset,
+                Math.min(0, start.baseOffset + deltaX),
+              );
+              const isHorizontalSwipe =
+                isSwipeDraggingRef.current ||
+                (Math.abs(deltaX) > 20 &&
+                  Math.abs(deltaX) > Math.abs(deltaY) * 0.7);
+              if (isHorizontalSwipe) {
+                if (deltaX < -20) {
+                  setSwipedCardId(card.id);
+                } else if (deltaX > 20) {
+                  setSwipedCardId(null);
+                } else {
+                  setSwipedCardId(
+                    nextOffset <= -start.maxOffset * 0.4 ? card.id : null,
+                  );
+                }
+              }
+              swipeStartRef.current = null;
+              setDragState(null);
+              window.setTimeout(() => {
+                isSwipeDraggingRef.current = false;
+              }, 150);
+            };
+
+            return (
+              <div
+                key={card.id}
+                className={`cart-swipe-row ${showSwipeActions ? 'is-swiped' : ''}`}
+                onPointerDown={(event) => {
+                  if (event.button !== 0 && event.pointerType === 'mouse') return;
+                  startSwipe(
+                    event.clientX,
+                    event.clientY,
+                    'pointer',
+                    event.target,
+                  );
+                }}
+                onPointerMove={(event) => {
+                  moveSwipe(event.clientX, event.clientY, 'pointer', () => {
+                    try {
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    } catch {
+                      /* Capture can be unavailable. */
+                    }
+                  });
+                }}
+                onPointerUp={(event) => {
+                  endSwipe(event.clientX, event.clientY, 'pointer');
+                }}
+                onPointerCancel={() => {
+                  if (swipeStartRef.current?.source === 'pointer') {
+                    swipeStartRef.current = null;
+                    setDragState(null);
+                    isSwipeDraggingRef.current = false;
+                  }
+                }}
+                onTouchStart={(event) => {
+                  startSwipe(
+                    event.touches[0].clientX,
+                    event.touches[0].clientY,
+                    'touch',
+                    event.target,
+                  );
+                }}
+                onTouchMove={(event) => {
+                  moveSwipe(
+                    event.touches[0].clientX,
+                    event.touches[0].clientY,
+                    'touch',
+                  );
+                }}
+                onTouchEnd={(event) => {
+                  endSwipe(
+                    event.changedTouches[0].clientX,
+                    event.changedTouches[0].clientY,
+                    'touch',
+                  );
+                }}
+                onTouchCancel={() => {
+                  if (swipeStartRef.current?.source === 'touch') {
+                    swipeStartRef.current = null;
+                    setDragState(null);
+                    isSwipeDraggingRef.current = false;
+                  }
+                }}
+              >
+                <div className="cart-swipe-actions" aria-hidden={!isCardSwiped}>
+                  {onEditProduct && primaryProduct && (
+                    <button
+                      type="button"
+                      className="cart-swipe-action-btn is-edit"
+                      tabIndex={isCardSwiped ? 0 : -1}
+                      aria-label={t('Edit quantity for {name}', {
+                        name: primaryProduct.productName,
+                      })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSwipedCardId(null);
+                        onEditProduct(primaryProduct.productId);
+                      }}
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                      <span>{t('Edit')}</span>
+                    </button>
+                  )}
+                  {onRemoveProduct && primaryProduct && (
+                    <button
+                      type="button"
+                      className="cart-swipe-action-btn is-remove"
+                      tabIndex={isCardSwiped ? 0 : -1}
+                      aria-label={t('Remove {name} from cart', {
+                        name: primaryProduct.productName,
+                      })}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSwipedCardId(null);
+                        onRemoveProduct(primaryProduct.productId);
+                      }}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      <span>{t('Remove')}</span>
+                    </button>
+                  )}
+                </div>
+                {cardElement}
+              </div>
             );
           })}
         </div>

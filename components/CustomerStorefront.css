@@ -9,7 +9,8 @@
 .shop-header h1 { font-size: 19px; font-weight: 700; margin-top: 5px; letter-spacing: -.5px; }
 .shop-bag { position: relative; padding: 10px; background: #f7f5e9; border-radius: 14px; }
 .shop-bag > span { position: absolute; right: -2px; top: -3px; background: #b49a00; color: white; padding: 1px 5px; border-radius: 12px; font-size: 10px; }
-.shop-content { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; }
+.shop-content { flex: 1; min-height: 0; overflow-y: auto; padding: 20px; scrollbar-width: none; -ms-overflow-style: none; }
+.shop-content::-webkit-scrollbar { display: none; }
 .shop-hero { position: relative; overflow: hidden; padding: 23px 20px; border-radius: 20px; background: #eee9c9; margin-bottom: 22px; }
 .shop-hero > span { font-size: 9px; letter-spacing: 1.3px; font-weight: 700; color: #7c6c23; }
 .shop-hero h2 { font-size: 29px; font-weight: 700; line-height: 1.15; margin: 10px 0; letter-spacing: -1px; position: relative; z-index: 1; }
@@ -17,7 +18,8 @@
 .shop-hero img { position: absolute; right: -12px; bottom: -12px; width: 145px; height: 180px; object-fit: contain; mix-blend-mode: multiply; transform: rotate(9deg); }
 .shop-search { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #e8e7de; border-radius: 12px; background: white; color: #8b8b7f; }
 .shop-search input { width: 100%; font-size: 12px; background: transparent; outline: none; }
-.shop-categories { display: flex; gap: 8px; margin: 16px 0 24px; overflow-x: auto; }
+.shop-categories { display: flex; gap: 8px; margin: 16px 0 24px; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.shop-categories::-webkit-scrollbar { display: none; }
 .shop-categories button { border: 1px solid #e6e4d8; padding: 8px 16px; border-radius: 20px; font-size: 12px; white-space: nowrap; background: white; }
 .shop-categories button[aria-pressed='true'] { background: #b49a00; color: white; border-color: #b49a00; }
 .shop-section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
@@ -110,9 +112,24 @@
 .customer-cart-add-more { justify-self: end; min-width: 0; min-height: 36px; padding: 6px 0; border: 0; border-radius: 0; background: transparent; color: #8d7900; font-size: 11px; font-weight: 600; line-height: 17px; text-align: right; overflow-wrap: anywhere; }
 .customer-store .cart-item-name-row { display: flex; align-items: flex-start; gap: 8px; }
 .customer-store .cart-item-name-row .cart-item-name { flex: 1; min-width: 0; padding-top: 6px; overflow-wrap: anywhere; }
-.customer-cart-edit { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin: 0; border-radius: 8px; background: #f5f1dc; color: #938000; cursor: pointer; transition: background 120ms ease; }
-.customer-cart-edit:hover { background: #eee6bc; }
-.customer-cart-edit:focus-visible { outline: 2px solid #938000; outline-offset: 3px; }
+.customer-cart-more-btn { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: 0 -4px 0 0; border: 0; border-radius: 8px; background: transparent; color: #7e6d00; cursor: pointer; transition: color 120ms ease; }
+.customer-cart-more-btn:hover { background: transparent; color: #5f5100; }
+.customer-cart-more-btn:focus-visible { outline: 2px solid #938000; outline-offset: 3px; }
+.cart-swipe-row { position: relative; overflow: hidden; border-radius: 16px; touch-action: pan-y; user-select: none; }
+.customer-store .cart-item-card { padding: 8px 14px 14px; }
+.cart-swipe-row .cart-item-card { position: relative; z-index: 2; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); touch-action: pan-y; will-change: transform; cursor: grab; }
+.cart-swipe-row .cart-item-card:active { cursor: grabbing; }
+.cart-swipe-close-overlay { position: absolute; inset: 0; z-index: 3; border: 0; border-radius: 16px; padding: 0; background: transparent; cursor: pointer; }
+.cart-swipe-row .cart-item-card.is-swiped-left { transform: translateX(-148px); }
+.cart-swipe-row .cart-item-card.is-swiped-left.has-single-swipe-action { transform: translateX(-76px); }
+.cart-swipe-actions { position: absolute; top: 0; right: 0; bottom: 0; display: flex; align-items: stretch; gap: 6px; padding-left: 6px; z-index: 1; opacity: 0; pointer-events: none; transition: opacity 160ms ease; }
+.cart-swipe-row.is-swiped .cart-swipe-actions { opacity: 1; pointer-events: auto; }
+.cart-swipe-action-btn { width: 68px; height: 100%; border: none; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 11px; font-weight: 600; color: #ffffff; cursor: pointer; flex-shrink: 0; transition: transform 120ms ease, background-color 120ms ease; }
+.cart-swipe-action-btn:active { transform: scale(0.96); }
+.cart-swipe-action-btn.is-edit { background: #b49a00; }
+.cart-swipe-action-btn.is-edit:hover { background: #9c8500; }
+.cart-swipe-action-btn.is-remove { background: #dc2626; }
+.cart-swipe-action-btn.is-remove:hover { background: #b91c1c; }
 
 .shop-registration-brand { display: flex; justify-content: center; padding: 4px 0 0; }
 .shop-registration-logo { display: block; width: 76px; height: 76px; object-fit: contain; flex-shrink: 0; }
@@ -266,37 +283,17 @@
 .location-locating-spinner { animation: approval-refresh 1s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .location-locating-spinner { animation: none; } }
 
-/* Compact registration keeps all primary fields and actions within phone previews. */
-.shop-registration:has(.customer-register-form) { padding: 6px 20px 12px; }
-.shop-registration .customer-register-form { gap: 10px; padding-block: 4px; }
-.customer-register-form .shop-registration-brand { padding: 0; }
-.customer-register-form .shop-registration-logo { width: 42px; height: 42px; }
-.customer-register-form .registration-intro { margin: 0; }
-.customer-register-form .registration-intro h2 { font-size: 22px; line-height: 1.3; }
-.customer-register-form .registration-intro p { margin-top: 4px; font-size: 12px; line-height: 1.5; }
-.registration-name-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
-.shop-registration .customer-register-form label { gap: 5px; font-size: 12px; line-height: 18px; }
-.shop-registration .customer-register-form .registration-input-wrap { gap: 7px; padding-inline: 10px; border-radius: 10px; }
-.shop-registration .customer-register-form .registration-input-wrap input { padding-block: 10px; font-size: 16px; line-height: 22px; min-height: 44px; }
-.customer-register-form .registration-input-wrap > svg { width: 18px; height: 18px; }
-.shop-registration .customer-register-form .customer-location-picker { padding: 8px 10px; gap: 6px; border-radius: 12px; }
+/* Registration shares the Login header/center/footer structure while keeping form fields comfortable. */
+.customer-register-form .customer-login-center { gap: 14px; }
+.registration-name-fields { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
 .customer-register-form .customer-location-heading { min-height: 20px; }
-.customer-register-form .customer-location-heading > span { font-size: 10px; }
-.customer-register-form .customer-location-map iframe { height: 128px; }
-.customer-register-form .customer-location-status { font-size: 9px; line-height: 1.4; }
-.customer-register-form .customer-location-address { margin-top: 0; padding-top: 7px; gap: 4px; }
-.shop-form.customer-register-form .customer-location-address textarea { min-height: 64px; height: 64px; padding: 9px 11px; line-height: 1.4; font-size: 16px; }
-.customer-register-form .customer-location-address p { font-size: 9px; line-height: 1.4; }
-.customer-register-form .customer-location-address a { font-size: 8px; }
-.shop-registration .customer-register-form .shop-primary { min-height: 46px; padding: 12px; font-size: 14px; border-radius: 10px; }
-.customer-register-form .customer-auth-switch { padding-top: 0; font-size: 12px; line-height: 1.4; }
-.customer-register-form .customer-auth-switch button { padding: 3px; }
-@media (max-height: 720px) {
-  .shop-registration .customer-register-form { gap: 7px; }
-  .customer-register-form .shop-registration-logo { width: 30px; height: 30px; }
-  .customer-register-form .customer-location-map iframe { height: 120px; }
-  .customer-register-form .registration-intro h2 { font-size: 20px; }
-}
+.customer-register-form .customer-location-heading > span { font-size: 11px; }
+.customer-register-form .customer-location-map iframe { height: 144px; }
+.customer-register-form .customer-location-status { font-size: 10px; line-height: 1.45; }
+.customer-register-form .customer-location-address { margin-top: 2px; padding-top: 8px; gap: 6px; }
+.shop-form.customer-register-form .customer-location-address textarea { min-height: 72px; padding: 10px 12px; line-height: 1.5; font-size: 14px; border-radius: 12px; }
+.customer-register-form .customer-location-address p { font-size: 10px; line-height: 1.45; }
+.customer-register-form .customer-location-address a { font-size: 9px; }
 
 .shop-registration .customer-register-form .customer-location-picker.is-compact { border: 0; padding: 0; background: transparent; gap: 4px; }
 .shop-registration .customer-register-form .customer-location-picker.is-compact legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; color: #514c3d; line-height: 18px; }
@@ -308,7 +305,8 @@
 .shop-keypad-meta { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
 .shop-keypad-meta strong { font-size: 12px; font-weight: 600; color: #273448; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shop-keypad-meta span { font-size: 11px; color: #64748b; }
-.shop-keypad-units { display: flex; gap: 6px; padding: 8px 8px 0; overflow-x: auto; }
+.shop-keypad-units { display: flex; gap: 6px; padding: 8px 8px 0; overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none; }
+.shop-keypad-units::-webkit-scrollbar { display: none; }
 .shop-keypad-units button { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid #c5c9d3; border-radius: 9999px; background: #eef0f5; color: #475569; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .shop-keypad-units button[aria-selected='true'] { background: #18181b; border-color: #18181b; color: #ffffff; }
 .shop-keypad-units button strong { font-size: 10px; padding: 1px 5px; border-radius: 9999px; background: rgba(255, 255, 255, 0.22); }

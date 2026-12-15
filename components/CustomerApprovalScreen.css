@@ -71,7 +71,7 @@
   color: #a54e37;
 }
 .customer-approval h1 {
-  margin: 14px 0 10px;
+  margin: 0 0 10px;
   font-size: 27px;
   line-height: 1.25;
   font-weight: 650;
@@ -94,8 +94,15 @@
   background: #fff;
   box-shadow: 0 4px 18px #4d411005;
 }
+.approval-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 .approval-card-title {
-  margin: 0 0 12px;
+  margin: 0;
   color: #807b6b;
   font-size: 12px;
   font-weight: 500;
@@ -336,6 +343,8 @@
   max-width: 340px;
   max-height: calc(100% - 48px);
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   padding: 28px 22px 22px;
   border: 1px solid #eeeadc;
   border-radius: 22px;
@@ -343,6 +352,11 @@
   box-shadow: 0 20px 64px #211b1826;
   text-align: center;
   outline: none;
+}
+.approval-notice::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 .approval-notice-icon {
   display: grid;

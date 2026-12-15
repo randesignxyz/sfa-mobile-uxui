@@ -15,19 +15,21 @@ import {
   Store,
   Home,
   Plus,
-  MapPin,
   Phone,
   List,
   LayoutGrid,
   ChevronRight,
+  ChevronDown,
   CalendarDays,
   Clock3,
   TrendingUp,
   CheckCircle2,
-  StickyNote,
+  Check,
+  X,
 } from 'lucide-react';
+import { Calendar } from './ui/calendar';
 import { todayInCambodia } from '@/lib/delivery-details';
-import { deliveryTimes, deliveryTimeSlots, formatDeliveryTime } from '@/lib/delivery-time.mjs';
+import { deliveryTimeSlots, formatDeliveryTime } from '@/lib/delivery-time.mjs';
 import { formatPhone } from '@/lib/format-phone';
 import { formatMoney, formatQuantity } from '@/lib/format-number';
 import type { ProductItem } from './AddToCartScreen';
@@ -72,6 +74,8 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   const [approvalNotice, setApprovalNotice] = useState<
     'registered' | 'pending' | null
   >(null);
+  const [awaitingApprovalContinue, setAwaitingApprovalContinue] =
+    useState(false);
   const [catalog, setCatalog] = useState<ProductItem[]>([]);
   const [topProductIds, setTopProductIds] = useState<number[]>([]);
   const [orderBusy, setOrderBusy] = useState(false);
@@ -123,6 +127,35 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   const [deliveryAddress, setDeliveryAddress] = useState('');
   const [deliveryDate, setDeliveryDate] = useState('');
   const [deliveryTime, setDeliveryTime] = useState('');
+  const [schedulePicker, setSchedulePicker] = useState<'date' | 'time' | null>(null);
+  const [scheduleNow, setScheduleNow] = useState(0);
+  useEffect(() => {
+    if (view !== 'checkout' || !schedulePicker) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSchedulePicker(null);
+    };
+    const onDocumentClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.classList.contains('checkout-sheet-backdrop')) {
+        setSchedulePicker(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('click', onDocumentClick);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', onDocumentClick);
+    };
+  }, [view, schedulePicker]);
+  useEffect(() => {
+    if (view !== 'checkout') return;
+    const initial = window.setTimeout(() => setScheduleNow(Date.now()), 0);
+    const timer = window.setInterval(() => setScheduleNow(Date.now()), 30000);
+    return () => {
+      window.clearTimeout(initial);
+      window.clearInterval(timer);
+    };
+  }, [view]);
   const [deliveryNotes, setDeliveryNotes] = useState('');
   const [deliveryLocation, setDeliveryLocation] =
     useState<CustomerLocation | null>(null);
@@ -132,6 +165,9 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   );
   const applyAccount = useCallback((customer: LocalCustomer) => {
     setAccount(customer);
+    if (customer.status !== 'approved') {
+      setAwaitingApprovalContinue(true);
+    }
     if (customer.status !== 'pending') setApprovalNotice(null);
     setName(customer.name);
     setShopName(customer.shopName || '');
@@ -205,6 +241,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     setAuthScreen('login');
     setAccount(null);
     setApprovalNotice(null);
+    setAwaitingApprovalContinue(false);
     setSignedIn(false);
     setName('');
     setShopName('');
@@ -304,6 +341,19 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
   const updateQuantity = (key: string, quantity: number) => {
     if (!Number.isFinite(quantity)) return;
     setCart((current) => ({ ...current, [key]: Math.max(0, Math.min(10000, Math.trunc(quantity))) }));
+  };
+  const removeProduct = (productId: number) => {
+    const product = catalog.find((item) => item.id === productId);
+    const keysToClear = product
+      ? getUnitOptions(product).map((option) => option.key)
+      : [String(productId), `${productId}:pack`, `${productId}:alternate`];
+    setCart((current) => {
+      const next = { ...current };
+      for (const key of keysToClear) {
+        delete next[key];
+      }
+      return next;
+    });
   };
   const activeKeyboardProduct =
     view === 'cart' && inlineProductId !== null
@@ -446,8 +496,57 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
       </article>
     );
   };
+  const parseLocalDate = (iso: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+    if (!match) return undefined;
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  };
+  const formatLocalIsoDate = (date: Date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const shiftIsoDate = (iso: string, days: number) => {
+    const base = parseLocalDate(iso);
+    if (!base) return iso;
+    base.setDate(base.getDate() + days);
+    return formatLocalIsoDate(base);
+  };
+  const todayIso = todayInCambodia();
+  const tomorrowIso = shiftIsoDate(todayIso, 1);
+  const dayAfterIso = shiftIsoDate(todayIso, 2);
+  const formatPickerDateLabel = (iso: string) => {
+    const date = parseLocalDate(iso);
+    if (!date) return '';
+    const shortDate = date.toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+    });
+    if (iso === todayIso) return `${t('Today')}, ${shortDate}`;
+    if (iso === tomorrowIso) return `${t('Tomorrow')}, ${shortDate}`;
+    return date.toLocaleDateString('en-GB', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+  };
+  const isSlotPassedToday = (dateIso: string, slot: string) => {
+    if (dateIso !== todayIso || !scheduleNow) return false;
+    const start = slot.slice(0, 5);
+    const scheduled = new Date(`${dateIso}T${start}:00+07:00`);
+    return scheduled.getTime() < scheduleNow - 60000;
+  };
+  const openSchedulePicker = (mode: 'date' | 'time') => {
+    setSchedulePicker(mode);
+  };
+  const selectScheduleDate = (nextIso: string) => {
+    setDeliveryDate(nextIso);
+    if (deliveryTime && isSlotPassedToday(nextIso, deliveryTime)) {
+      setDeliveryTime('');
+    }
+    setAuthError('');
+    setSchedulePicker(null);
+  };
   const checkout = () => {
     setCheckoutPreviewOpen(false);
+    setSchedulePicker(null);
     if (!deliveryAddress) setDeliveryAddress(address);
     if (!deliveryLocation) setDeliveryLocation(location);
     setView('checkout');
@@ -468,7 +567,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
     if (!active || !account || account.status === 'approved') return;
     const interval = window.setInterval(() => {
       void refreshAccount();
-    }, 10000);
+    }, 4000);
     return () => window.clearInterval(interval);
   }, [active, account, refreshAccount]);
 
@@ -571,7 +670,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
 
   if (!shopModeLoaded) return <div className="customer-store" aria-busy="true"><p>Loading shop…</p></div>;
 
-  if (account && account.status !== 'approved') {
+  if (account && (account.status !== 'approved' || awaitingApprovalContinue)) {
     return (
       <CustomerLanguageProvider value={customerLanguage}>
         <CustomerApprovalScreen
@@ -580,18 +679,13 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
           phone={account.phone}
           status={account.status}
           rejectionReason={account.rejectionReason}
-          checking={authBusy}
+          checking={account.status === 'approved' && authBusy}
           error={t(authError)}
           notice={approvalNotice}
           onDismissNotice={() => setApprovalNotice(null)}
-          onCheckStatus={() => {
-            void refreshAccount();
-          }}
           onContinue={() => {
-            void refreshAccount();
-          }}
-          onBackToLogin={() => {
-            void logout();
+            setAwaitingApprovalContinue(false);
+            if (!catalog.length) void refreshAccount();
           }}
         />
       </CustomerLanguageProvider>
@@ -638,9 +732,12 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
           lang={language}
         >
           <DeviceStatusBar time="9:41" />
-          <div className="shop-content shop-registration">
+          <div className="customer-login-topbar">
+            <CustomerLanguageSwitcher />
+          </div>
+          <div className="shop-content shop-registration customer-login-content">
             <form
-              className="shop-form customer-register-form"
+              className="shop-form customer-login-form customer-register-form"
               onSubmit={async (event) => {
                 event.preventDefault();
                 if (
@@ -680,103 +777,126 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                 }
               }}
             >
-              <div className="shop-registration-brand">
-                <Image
-                  className="shop-registration-logo"
-                  src="/assets/one-fraternity-logo.svg"
-                  alt="One Fraternity logo"
-                  width={96}
-                  height={96}
-                  unoptimized
-                  priority
-                />
-              </div>
-              <div className="registration-intro">
-                <h2>{t('Create your account')}</h2>
-                <p>{t('Enter your details to start shopping.')}</p>
-              </div>
-              <div className="registration-name-fields">
-                <label>
-                  {t('Name')}{' '}
-                  <span className="registration-input-wrap">
-                    <UserRound size={18} aria-hidden="true" />
-                    <input
-                      required
-                      autoComplete="name"
-                      value={name}
-                      onChange={(event) => setName(event.target.value)}
-                      placeholder={t('Enter your full name')}
-                      pattern={'.*\\S.*'}
-                      maxLength={100}
-                    />
-                  </span>
-                </label>
-                <label>
-                  {t('Shop Name')}{' '}
-                  <span className="registration-input-wrap">
-                    <Store size={18} aria-hidden="true" />
-                    <input
-                      required
-                      autoComplete="organization"
-                      value={shopName}
-                      onChange={(event) => setShopName(event.target.value)}
-                      placeholder={t('Enter your shop name')}
-                      pattern={'.*\\S.*'}
-                      maxLength={150}
-                    />
-                  </span>
-                </label>
-              </div>
-              <label htmlFor="registration-phone">
-                {t('Phone')}{' '}
-                <span className="registration-input-wrap">
-                  <Phone size={18} aria-hidden="true" />
-                  <PhoneNumberInput
-                    id="registration-phone"
-                    required
-                    autoComplete="tel"
-                    value={phone}
-                    onValueChange={setPhone}
-                    placeholder="e.g. 012 345 678"
-                    pattern={'[+0-9 \\(\\)\\-]{8,20}'}
+              <div className="customer-login-header">
+                <div className="shop-registration-brand">
+                  <Image
+                    className="shop-registration-logo"
+                    src="/assets/one-fraternity-logo.svg"
+                    alt="One Fraternity logo"
+                    width={76}
+                    height={76}
+                    unoptimized
+                    priority
                   />
-                </span>
-              </label>
-              {active && (
-                <CustomerLocationPicker
-                  lookupAddress={customerShopMode !== 'static'}
-                  compact
-                  value={location}
-                  address={address}
-                  onAddressChange={setAddress}
-                  onChange={(point) => {
-                    if (
-                      location?.lat !== point.lat ||
-                      location?.lng !== point.lng
-                    )
-                      setAddress('');
-                    setLocation(point);
-                  }}
-                />
-              )}
-              <button
-                className="shop-primary"
-                type="submit"
-                disabled={!location || authBusy}
-              >
-                {authBusy ? 'Submitting…' : t('Register')}
-              </button>
-              {authError && (
-                <p className="customer-auth-error" role="alert">
-                  {t(authError)}
-                </p>
-              )}
-              <p className="customer-auth-switch">
-                {t('Already have an account?')}{' '}
-                <button type="button" onClick={() => setAuthScreen('login')}>
-                  {t('Log in')}{' '}
+                </div>
+                <div className="registration-intro">
+                  <h2>{t('Create your account')}</h2>
+                  <p>{t('Enter your details to start shopping.')}</p>
+                </div>
+              </div>
+              <div className="customer-login-center">
+                <div className="registration-name-fields">
+                  <label>
+                    {t('Name')}{' '}
+                    <span className="registration-input-wrap">
+                      <UserRound size={18} aria-hidden="true" />
+                      <input
+                        required
+                        autoComplete="name"
+                        value={name}
+                        onChange={(event) => setName(event.target.value)}
+                        placeholder={t('Enter your full name')}
+                        pattern={'.*\\S.*'}
+                        maxLength={100}
+                      />
+                    </span>
+                  </label>
+                  <label>
+                    {t('Shop Name')}{' '}
+                    <span className="registration-input-wrap">
+                      <Store size={18} aria-hidden="true" />
+                      <input
+                        required
+                        autoComplete="organization"
+                        value={shopName}
+                        onChange={(event) => setShopName(event.target.value)}
+                        placeholder={t('Enter your shop name')}
+                        pattern={'.*\\S.*'}
+                        maxLength={150}
+                      />
+                    </span>
+                  </label>
+                </div>
+                <div className="customer-login-field">
+                  <label htmlFor="registration-phone">{t('Phone')}</label>
+                  <div className="registration-input-wrap">
+                    <Phone size={18} aria-hidden="true" />
+                    <PhoneNumberInput
+                      id="registration-phone"
+                      required
+                      autoComplete="tel"
+                      value={phone}
+                      onValueChange={setPhone}
+                      placeholder="e.g. 012 345 678"
+                      pattern={'[+0-9 \\(\\)\\-]{8,20}'}
+                    />
+                    {phone && (
+                      <button
+                        type="button"
+                        className="customer-login-clear"
+                        aria-label={t('Clear phone number')}
+                        onClick={() => {
+                          setPhone('');
+                          setAuthError('');
+                        }}
+                      >
+                        <X size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {active && (
+                  <CustomerLocationPicker
+                    lookupAddress={customerShopMode !== 'static'}
+                    compact
+                    value={location}
+                    address={address}
+                    onAddressChange={setAddress}
+                    onChange={(point) => {
+                      if (
+                        location?.lat !== point.lat ||
+                        location?.lng !== point.lng
+                      )
+                        setAddress('');
+                      setLocation(point);
+                    }}
+                  />
+                )}
+                {authError && (
+                  <p className="customer-auth-error" role="alert">
+                    {t(authError)}
+                  </p>
+                )}
+                <button
+                  className="shop-primary"
+                  type="submit"
+                  disabled={!location || authBusy}
+                >
+                  {authBusy ? 'Submitting…' : t('Register')}
                 </button>
-              </p>
+              </div>
+              <div className="customer-login-footer">
+                <div className="customer-auth-divider">
+                  <span>{t('Already have an account?')}</span>
+                </div>
+                <button
+                  type="button"
+                  className="shop-secondary customer-login-register"
+                  onClick={() => setAuthScreen('login')}
+                >
+                  {t('Log in')}
+                </button>
+              </div>
             </form>
           </div>
         </div>
@@ -1012,6 +1132,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
                   onBack={() => setView('cart')}
                   onAddMoreItems={() => setView('cart')}
                   onReviewOrder={checkout}
+                  onRemoveProduct={removeProduct}
                   onEditProduct={(id) => {
                     setCategory('All');
                     setSearch('');
@@ -1060,6 +1181,16 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!count || !signedIn || orderBusy) return;
+                if (!deliveryDate) {
+                  setAuthError('Select a delivery date.');
+                  openSchedulePicker('date');
+                  return;
+                }
+                if (!deliveryTime) {
+                  setAuthError('Select a delivery time.');
+                  openSchedulePicker('time');
+                  return;
+                }
                 setOrderBusy(true);
                 setAuthError('');
                 try {
@@ -1106,45 +1237,53 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               }}
             >
               <div className="checkout-schedule-fields">
-                <label>
-                  <span>
-                    <CalendarDays size={16} aria-hidden="true" />{' '}
-                    {t('Delivery Date')}{' '}
+                <div className="checkout-schedule-field">
+                  <span className="checkout-schedule-label">
+                    <span>{t('Delivery Date')}</span>
                   </span>
-                  <input
-                    type="date"
-                    required
-                    min={todayInCambodia()}
-                    value={deliveryDate}
-                    onChange={(event) => setDeliveryDate(event.target.value)}
-                  />
-                </label>
-                <label>
-                  <span>
-                    <Clock3 size={16} aria-hidden="true" />{' '}
-                    {t('Delivery Time')}{' '}
-                  </span>
-                  <select
-                    required
-                    value={deliveryTime}
-                    onChange={(event) => setDeliveryTime(event.target.value)}
+                  <button
+                    type="button"
+                    className={`checkout-picker-trigger ${!deliveryDate ? 'is-placeholder' : ''}`}
+                    aria-label={t('Delivery Date')}
+                    aria-haspopup="dialog"
+                    aria-expanded={schedulePicker === 'date'}
+                    onClick={() => openSchedulePicker('date')}
                   >
-                    <option value="" disabled>{t('Select time')}</option>
-                    {deliveryTime && !deliveryTimes.includes(deliveryTime) && !deliveryTimeSlots.includes(deliveryTime) && <option value={deliveryTime}>{formatDeliveryTime(deliveryTime)}</option>}
-                    <optgroup label={t('Specific time')}>
-                      {deliveryTimes.map((time) => <option key={time} value={time}>{formatDeliveryTime(time)}</option>)}
-                    </optgroup>
-                    <optgroup label={t('One-hour time slot')}>
-                      {deliveryTimeSlots.map((time) => <option key={time} value={time}>{formatDeliveryTime(time)}</option>)}
-                    </optgroup>
-                  </select>
-                </label>
+                    <CalendarDays size={16} aria-hidden="true" />
+                    <span>
+                      {deliveryDate
+                        ? formatPickerDateLabel(deliveryDate)
+                        : t('Select date')}
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button>
+                </div>
+                <div className="checkout-schedule-field">
+                  <span className="checkout-schedule-label">
+                    <span>{t('Delivery Time')}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={`checkout-picker-trigger ${!deliveryTime ? 'is-placeholder' : ''}`}
+                    aria-label={t('Delivery Time')}
+                    aria-haspopup="dialog"
+                    aria-expanded={schedulePicker === 'time'}
+                    onClick={() => openSchedulePicker('time')}
+                  >
+                    <Clock3 size={16} aria-hidden="true" />
+                    <span>
+                      {deliveryTime
+                        ? formatDeliveryTime(deliveryTime)
+                        : t('Select time')}
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button>
+                </div>
               </div>
               <div className="checkout-location-field">
                 <div className="checkout-location-label">
                   <label htmlFor="checkout-location">
-                    <MapPin size={16} aria-hidden="true" />{' '}
-                    {t('Delivery Location')}{' '}
+                    {t('Delivery Location')}
                   </label>
                   <button
                     type="button"
@@ -1178,7 +1317,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               </div>
               <label>
                 <span>
-                  <StickyNote size={16} aria-hidden="true" /> {t('Notes')}{' '}
+                  {t('Remark')}{' '}
                   <small className="checkout-optional">{t('(optional)')}</small>
                 </span>
                 <textarea
@@ -1248,6 +1387,118 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
             />
           )}
         </div>
+        {view === 'checkout' && schedulePicker && (
+          <div className="checkout-sheet-layer">
+            <div className="checkout-sheet-backdrop" aria-hidden="true" />
+            <dialog
+              open
+              className="checkout-sheet"
+              aria-modal="true"
+              aria-label={
+                schedulePicker === 'date'
+                  ? t('Select Delivery Date')
+                  : t('Select Delivery Time')
+              }
+            >
+              <div className="checkout-sheet-handle" aria-hidden="true" />
+              <header className="checkout-sheet-header">
+                <h2>
+                  {schedulePicker === 'date'
+                    ? t('Select Delivery Date')
+                    : t('Select Delivery Time')}
+                </h2>
+                <button
+                  type="button"
+                  className="checkout-sheet-close"
+                  aria-label={t('Close')}
+                  onClick={() => setSchedulePicker(null)}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </header>
+              {schedulePicker === 'date' ? (
+                <div className="checkout-date-sheet-body">
+                  <div className="checkout-date-quick-picks">
+                    {[
+                      { iso: todayIso, label: t('Today') },
+                      { iso: tomorrowIso, label: t('Tomorrow') },
+                      { iso: dayAfterIso, label: t('In 2 days') },
+                    ].map((quick) => (
+                      <button
+                        key={quick.iso}
+                        type="button"
+                        aria-pressed={deliveryDate === quick.iso}
+                        onClick={() => selectScheduleDate(quick.iso)}
+                      >
+                        {quick.label}
+                      </button>
+                    ))}
+                  </div>
+                  <Calendar
+                    mode="single"
+                    selected={parseLocalDate(deliveryDate)}
+                    defaultMonth={
+                      parseLocalDate(deliveryDate) || parseLocalDate(todayIso)
+                    }
+                    disabled={{
+                      before: parseLocalDate(todayIso) || new Date(),
+                    }}
+                    onSelect={(date) => {
+                      if (!date) return;
+                      selectScheduleDate(formatLocalIsoDate(date));
+                    }}
+                    className="checkout-calendar"
+                  />
+                </div>
+              ) : (
+                <div className="checkout-time-sheet-body">
+                  {deliveryDate && (
+                    <p className="checkout-time-sheet-date">
+                      {formatPickerDateLabel(deliveryDate)}
+                    </p>
+                  )}
+                  <div className="checkout-time-slot-grid">
+                    {deliveryTimeSlots.map((slot) => {
+                      const passed = isSlotPassedToday(deliveryDate, slot);
+                      const selected = deliveryTime === slot;
+                      return (
+                        <button
+                          key={slot}
+                          type="button"
+                          className={`checkout-time-slot-btn ${selected ? 'is-selected' : ''}`}
+                          disabled={passed}
+                          aria-pressed={selected}
+                          onClick={() => {
+                            setDeliveryTime(slot);
+                            setAuthError('');
+                            setSchedulePicker(null);
+                          }}
+                        >
+                          <span>{formatDeliveryTime(slot)}</span>
+                          {selected && <Check size={15} aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {deliveryDate === todayIso &&
+                    deliveryTimeSlots.every((slot) =>
+                      isSlotPassedToday(deliveryDate, slot),
+                    ) && (
+                      <div className="checkout-time-empty">
+                        <p>{t('No remaining slots for today.')}</p>
+                        <button
+                          type="button"
+                          onClick={() => selectScheduleDate(tomorrowIso)}
+                        >
+                          {t('Switch to Tomorrow')}
+                        </button>
+                      </div>
+                    )}
+                </div>
+              )}
+            </dialog>
+          </div>
+        )}
         {view === 'checkout' && checkoutPreviewOpen && (
           <OrderInvoicePreview
             cartLines={cartLines}
@@ -1413,7 +1664,10 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
             </div>
           </section>
         )}
-        {(['shop', 'cart', 'orders'] as const).some((id) => customerNavVisibility[id]) && (
+        {view !== 'checkout' &&
+          (['shop', 'cart', 'orders'] as const).some(
+            (id) => customerNavVisibility[id],
+          ) && (
           <nav className="shop-nav" aria-label={t('Customer navigation')}>
             {(
               [
@@ -1430,7 +1684,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
               .map((item) => (
                 <button
                   key={item.id}
-                  aria-current={(view === item.id || (item.id === 'cart' && (view === 'bag' || view === 'checkout'))) ? 'page' : undefined}
+                  aria-current={(view === item.id || (item.id === 'cart' && view === 'bag')) ? 'page' : undefined}
                   onClick={() => {
                     setView(item.id);
                   }}

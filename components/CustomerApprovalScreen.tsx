@@ -5,10 +5,8 @@ import './CustomerApprovalScreen.css';
 import { useRef } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import {
-  ArrowLeft,
   Check,
   Clock3,
-  RefreshCw,
   ShieldCheck,
   ShoppingBag,
   Store,
@@ -29,9 +27,7 @@ type Props = {
   error?: string;
   notice?: 'registered' | 'pending' | null;
   onDismissNotice?: () => void;
-  onCheckStatus: () => void;
   onContinue: () => void;
-  onBackToLogin: () => void;
 };
 
 /** The connected backend determines approval status and shopping access. */
@@ -45,9 +41,7 @@ export function CustomerApprovalScreen({
   error,
   notice = null,
   onDismissNotice,
-  onCheckStatus,
   onContinue,
-  onBackToLogin,
 }: Props) {
   const { t, language } = useCustomerLanguage();
   const screen = useRef<HTMLDivElement>(null);
@@ -71,13 +65,6 @@ export function CustomerApprovalScreen({
             <div className={`customer-approval-icon is-${status}`}>
               <Icon size={36} strokeWidth={1.6} aria-hidden="true" />
             </div>
-            <output className={`approval-status is-${status}`}>
-              {approved
-                ? t('Approved')
-                : rejected
-                  ? t('Not approved')
-                  : t('Pending review')}
-            </output>
             <h1 id="customer-approval-title" ref={heading} tabIndex={-1}>
               {approved
                 ? t('You’re ready to shop')
@@ -103,7 +90,16 @@ export function CustomerApprovalScreen({
             className="approval-account-card"
             aria-label={t('Submitted registration')}
           >
-            <h2 className="approval-card-title">{t('Registration details')}</h2>
+            <div className="approval-card-header">
+              <h2 className="approval-card-title">{t('Registration details')}</h2>
+              <output className={`approval-status is-${status}`}>
+                {approved
+                  ? t('Approved')
+                  : rejected
+                    ? t('Not approved')
+                    : t('Pending review')}
+              </output>
+            </div>
             <div className="approval-shop">
               <span className="approval-shop-icon">
                 <Store size={20} aria-hidden="true" />
@@ -182,42 +178,15 @@ export function CustomerApprovalScreen({
             <button
               type="button"
               className="shop-primary customer-approval-check"
-              onClick={approved ? onContinue : onCheckStatus}
-              disabled={checking}
+              onClick={onContinue}
+              disabled={!approved || checking}
               aria-busy={checking}
             >
-              {!approved && (
-                <RefreshCw
-                  size={16}
-                  className={checking ? 'approval-refreshing' : undefined}
-                  aria-hidden="true"
-                />
-              )}
-              {checking
-                ? t('Checking…')
-                : approved
-                  ? t('Start shopping')
-                  : t('Check status')}
-            </button>
-            {!approved && !rejected && (
-              <div className="approval-auto-update">
-                <p className="approval-live-note">
-                  <span aria-hidden="true" />
-                  {t('Status updates automatically')}{' '}
-                </p>
-                <p>
-                  {t('You can log back in anytime to check your approval.')}
-                </p>
-              </div>
-            )}
-            <button
-              type="button"
-              className="approval-back"
-              onClick={onBackToLogin}
-              disabled={checking}
-            >
-              <ArrowLeft size={14} aria-hidden="true" />
-              {t('Back to login')}{' '}
+              {approved
+                ? checking
+                  ? t('Checking…')
+                  : t('Start shopping')
+                : t('Start Login')}
             </button>
           </div>
         </section>
