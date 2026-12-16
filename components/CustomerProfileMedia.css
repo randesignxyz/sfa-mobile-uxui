@@ -45,3 +45,21 @@
 .se-profile-media-page-body { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:18px 14px; scrollbar-width:none; -ms-overflow-style:none; }
 .se-profile-media-page-body::-webkit-scrollbar { display:none; width:0; height:0; }
 .se-profile-media-page-body .se-profile-media-card { margin:0; }
+.se-photo-instruction-dialog { box-sizing:border-box; width:min(390px,calc(100% - 32px)); max-height:85dvh; margin:auto; padding:0; overflow:hidden; border:0; border-radius:20px; background:white; color:#373737; box-shadow:0 20px 60px #00000038; }
+.se-photo-instruction-dialog::backdrop { background:#0006; backdrop-filter:blur(2px); }
+.se-photo-instruction-dialog > header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:18px 16px 14px; border-bottom:1px solid #eeefe7; }
+.se-photo-instruction-dialog h2 { margin:0; font-size:16px; font-weight:600; color:#2f3428; }
+.se-photo-instruction-dialog > header p { margin:4px 0 0; font-size:12px; line-height:1.5; color:#868978; }
+.se-photo-instruction-list { display:flex; flex-direction:column; gap:10px; padding:16px; max-height:calc(85dvh - 96px); overflow-y:auto; scrollbar-width:none; -ms-overflow-style:none; }
+.se-photo-instruction-list::-webkit-scrollbar { display:none; width:0; height:0; }
+.se-photo-instruction-option { display:flex; align-items:center; gap:12px; width:100%; padding:12px 14px; border:1px solid #e6e7dd; border-radius:14px; background:white; text-align:left; cursor:pointer; transition:border-color 140ms ease, background 140ms ease, transform 120ms ease; }
+.se-photo-instruction-option:hover { border-color:#d4c785; background:#fdfbf2; }
+.se-photo-instruction-option:active { transform:scale(0.99); }
+.se-photo-instruction-option:focus-visible { outline:2px solid #b49a00; outline-offset:2px; }
+.se-photo-instruction-icon { display:grid; place-items:center; flex-shrink:0; width:40px; height:40px; border-radius:12px; background:#fbf6e2; color:#9c8500; }
+.se-photo-instruction-option.is-captured .se-photo-instruction-icon { background:#eff6ea; color:#4f7a38; }
+.se-photo-instruction-copy { display:flex; flex-direction:column; gap:3px; flex:1; min-width:0; }
+.se-photo-instruction-copy strong { font-size:13px; font-weight:600; color:#313629; }
+.se-photo-instruction-copy small { font-size:11px; line-height:1.45; color:#7e8272; }
+.se-photo-instruction-badge { display:inline-flex; align-items:center; gap:4px; flex-shrink:0; padding:4px 8px; border-radius:999px; background:#edf5e7; color:#4c7636; font-size:10px; font-weight:600; }
+.se-photo-instruction-chevron { flex-shrink:0; color:#a4a696; }

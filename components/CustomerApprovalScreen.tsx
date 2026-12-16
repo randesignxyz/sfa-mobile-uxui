@@ -5,6 +5,7 @@ import './CustomerApprovalScreen.css';
 import { useRef } from 'react';
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import {
+  ArrowLeft,
   Check,
   Clock3,
   ShieldCheck,
@@ -27,6 +28,7 @@ type Props = {
   error?: string;
   notice?: 'registered' | 'pending' | null;
   onDismissNotice?: () => void;
+  onBackToRegister?: () => void;
   onContinue: () => void;
 };
 
@@ -41,6 +43,7 @@ export function CustomerApprovalScreen({
   error,
   notice = null,
   onDismissNotice,
+  onBackToRegister,
   onContinue,
 }: Props) {
   const { t, language } = useCustomerLanguage();
@@ -188,6 +191,16 @@ export function CustomerApprovalScreen({
                   : t('Start shopping')
                 : t('Start Login')}
             </button>
+            {onBackToRegister && (
+              <button
+                type="button"
+                className="approval-back"
+                onClick={onBackToRegister}
+              >
+                <ArrowLeft size={14} aria-hidden="true" />
+                {t('Back to register')}{' '}
+              </button>
+            )}
           </div>
         </section>
       </div>

@@ -222,7 +222,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
       if (version === requestVersion.current) setAuthBusy(false);
     }
   }, [applyAccount, setOrders, customerRequest]);
-  const logout = async () => {
+  const logout = async (nextScreen: 'login' | 'register' = 'login') => {
     requestVersion.current++;
     try {
       await customerRequest('logout', 'POST', {});
@@ -238,7 +238,7 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
       /* Storage can be unavailable. */
     }
     setRestoredAccountId(null);
-    setAuthScreen('login');
+    setAuthScreen(nextScreen);
     setAccount(null);
     setApprovalNotice(null);
     setAwaitingApprovalContinue(false);
@@ -683,6 +683,9 @@ export function CustomerStorefront({ active = true }: { active?: boolean }) {
           error={t(authError)}
           notice={approvalNotice}
           onDismissNotice={() => setApprovalNotice(null)}
+          onBackToRegister={() => {
+            void logout('register');
+          }}
           onContinue={() => {
             setAwaitingApprovalContinue(false);
             if (!catalog.length) void refreshAccount();

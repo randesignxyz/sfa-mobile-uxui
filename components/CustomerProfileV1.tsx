@@ -301,6 +301,14 @@ export function CustomerProfileV1({
       stagedChanges[`addressPhoto:${id}`] = image;
   }
   const displayedPhoto = draft?.image || customer.image;
+  const hasDisplayedPhoto = Boolean(
+    displayedPhoto && failedPhoto !== displayedPhoto,
+  );
+  const hasPendingProfilePhoto = pendingRequests.some(
+    (request) => 'image' in request.changes,
+  );
+  const requiresProfilePhoto =
+    editing && !hasDisplayedPhoto && !hasPendingProfilePhoto;
   const submitted = (request: ProfileUpdateRequest) => {
     setUpdates((current) => [request, ...current]);
     setEditTarget(null);
@@ -314,6 +322,7 @@ export function CustomerProfileV1({
       <CustomerProfileMedia
         key={mediaPage}
         mode={mediaPage}
+        canEdit={editing}
         onBack={() => setMediaPage(null)}
         customerName={customer.name}
         profilePhoto={displayedPhoto}
@@ -580,8 +589,10 @@ export function CustomerProfileV1({
         <h2>General Information</h2>
         <section className="se-profile-v1-information">
           <div className="se-profile-v1-identity">
-            <div className="se-v1-photo-wrap">
-              {displayedPhoto && failedPhoto !== displayedPhoto ? (
+            <div
+              className={`se-v1-photo-wrap ${requiresProfilePhoto ? 'is-required' : ''}`}
+            >
+              {hasDisplayedPhoto && displayedPhoto ? (
                 <Image
                   className="se-profile-v1-photo"
                   src={displayedPhoto}
@@ -637,6 +648,28 @@ export function CustomerProfileV1({
               <p>{customer.name}</p>
             </div>
           </div>
+          {requiresProfilePhoto && (
+            <div className="se-v1-photo-required-banner" role="alert">
+              <Camera size={16} aria-hidden="true" />
+              <div>
+                <strong>Profile photo required</strong>
+                <p>Upload a profile image to submit updates.</p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="se-v1-photo-upload-btn"
+                disabled={photoBusy}
+                onClick={() => {
+                  photoTarget.current = undefined;
+                  photoInput.current?.click();
+                }}
+              >
+                Upload
+              </Button>
+            </div>
+          )}
           {photoError && (
             <p className="se-v1-photo-error" role="alert">
               {photoError}
@@ -719,6 +752,7 @@ export function CustomerProfileV1({
           </dl>
         </section>
         <CustomerProfileMedia
+          canEdit={editing}
           onOpenAll={setMediaPage}
           customerName={customer.name}
           profilePhoto={displayedPhoto}
@@ -801,12 +835,21 @@ export function CustomerProfileV1({
       </div>
       {editing && (
         <footer className="se-v1-review-footer">
+          {requiresProfilePhoto && Object.keys(stagedChanges).length > 0 && (
+            <p className="se-v1-review-photo-hint">
+              Upload a profile photo above before reviewing edits.
+            </p>
+          )}
           <Button
             variant="default"
             size="lg"
             type="button"
             className="shop-primary rounded-full"
-            disabled={photoBusy || !Object.keys(stagedChanges).length}
+            disabled={
+              photoBusy ||
+              !Object.keys(stagedChanges).length ||
+              requiresProfilePhoto
+            }
             onClick={() => setReviewing(true)}
           >
             Review edits

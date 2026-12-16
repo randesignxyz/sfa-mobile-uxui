@@ -4,11 +4,16 @@ import { useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   ArrowLeft,
+  Camera,
+  Check,
   ChevronRight,
+  Compass,
   FileText,
   ImagePlus,
+  PanelLeft,
+  PanelRight,
   Paperclip,
-  Camera,
+  Store,
   X,
 } from 'lucide-react';
 import { DeviceStatusBar } from './DeviceStatusBar';
@@ -16,12 +21,40 @@ import { Button } from './ui/button';
 import type { ProspectAttachment } from './CustomerProfileV2';
 import './CustomerProfileMedia.css';
 
+const PHOTO_INSTRUCTIONS = [
+  {
+    id: 'storefront-sign',
+    label: 'Storefront Sign',
+    instruction: 'Front view showing the shop signboard and main entrance clearly.',
+    icon: Store,
+  },
+  {
+    id: 'left-view',
+    label: 'Left View',
+    instruction: 'Stand to the left side to capture the left angle and approach.',
+    icon: PanelLeft,
+  },
+  {
+    id: 'right-view',
+    label: 'Right View',
+    instruction: 'Stand to the right side to capture the right angle and frontage.',
+    icon: PanelRight,
+  },
+  {
+    id: 'street-view',
+    label: 'Street View',
+    instruction: 'Step back to capture the full shop with the street in front.',
+    icon: Compass,
+  },
+] as const;
+
 type Props = {
   customerName: string;
   mode?: 'summary' | 'photos' | 'attachments';
   onOpenAll?: (page: 'photos' | 'attachments') => void;
   onBack?: () => void;
   profilePhoto?: string;
+  canEdit?: boolean;
   attachments: ProspectAttachment[];
   onAttachmentsChange: (attachments: ProspectAttachment[]) => void;
 };
@@ -31,6 +64,7 @@ export function CustomerProfileMedia({
   onOpenAll,
   onBack,
   profilePhoto,
+  canEdit = true,
   attachments,
   onAttachmentsChange,
 }: Props) {
@@ -38,6 +72,8 @@ export function CustomerProfileMedia({
   const photosInput = useRef<HTMLInputElement>(null);
   const filesInput = useRef<HTMLInputElement>(null);
   const viewer = useRef<HTMLDialogElement>(null);
+  const instructionDialog = useRef<HTMLDialogElement>(null);
+  const pendingInstructionRef = useRef<string | null>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(
     null,
   );
@@ -48,11 +84,20 @@ export function CustomerProfileMedia({
     (item) => !item.type.startsWith('image/'),
   );
   const documentAccept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
-  const openPhoto = (url: string, name: string) => {
-    setPreview({ url, name });
-    viewer.current?.showModal();
+  const openInstructionChooser = () => {
+    if (busy) return;
+    instructionDialog.current?.showModal();
   };
-  const addFiles = async (files: FileList | null, photosOnly: boolean) => {
+  const chooseInstruction = (label: string) => {
+    pendingInstructionRef.current = label;
+    instructionDialog.current?.close();
+    photosInput.current?.click();
+  };
+  const addFiles = async (
+    files: FileList | null,
+    photosOnly: boolean,
+    instructionLabel?: string | null,
+  ) => {
     if (!files?.length || busy) return;
     const types = photosOnly
       ? ['image/jpeg', 'image/png', 'image/webp']
@@ -87,21 +132,37 @@ export function CustomerProfileMedia({
     if (!accepted.length) return;
     setBusy(true);
     try {
+      let matchingCount = instructionLabel
+        ? photos.filter(
+            (photo) =>
+              photo.name === instructionLabel ||
+              photo.name.startsWith(`${instructionLabel} (`),
+          ).length
+        : 0;
       const added = await Promise.all(
         accepted.map(
           (file) =>
             new Promise<ProspectAttachment>((resolve, reject) => {
               const reader = new FileReader();
-              reader.onload = () =>
-                typeof reader.result === 'string'
-                  ? resolve({
-                      id: crypto.randomUUID(),
-                      name: file.name,
-                      type: file.type,
-                      size: file.size,
-                      url: reader.result,
-                    })
-                  : reject(new Error('Could not read file'));
+              reader.onload = () => {
+                if (typeof reader.result !== 'string') {
+                  reject(new Error('Could not read file'));
+                  return;
+                }
+                const nextIndex = ++matchingCount;
+                const photoName = instructionLabel
+                  ? nextIndex > 1
+                    ? `${instructionLabel} (${nextIndex})`
+                    : instructionLabel
+                  : file.name;
+                resolve({
+                  id: crypto.randomUUID(),
+                  name: photoName,
+                  type: file.type,
+                  size: file.size,
+                  url: reader.result,
+                });
+              };
               reader.onerror = () => reject(new Error('Could not read file'));
               reader.readAsDataURL(file);
             }),
@@ -132,13 +193,16 @@ export function CustomerProfileMedia({
     <section className="se-profile-media-card" aria-label="Customer photos">
       {photoItems.length ? (
         <div className="se-profile-media-grid">
-          {(summary ? photoItems.slice(0, 2) : photoItems).map((photo) => (
+          {(summary ? photoItems.slice(0, 4) : photoItems).map((photo) => (
             <div className="se-profile-media-photo-item" key={photo.id}>
               <button
                 type="button"
                 className="se-profile-media-photo"
                 aria-label={`View ${photo.name}`}
-                onClick={() => openPhoto(photo.url, photo.name)}
+                onClick={() => {
+                  setPreview({ url: photo.url, name: photo.name });
+                  viewer.current?.showModal();
+                }}
               >
                 <Image
                   src={photo.url}
@@ -151,7 +215,7 @@ export function CustomerProfileMedia({
                 />
                 <span>{photo.name}</span>
               </button>
-              {!summary && !photo.profile && (
+              {!summary && canEdit && !photo.profile && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -175,15 +239,17 @@ export function CustomerProfileMedia({
           <p>No photos yet</p>
         </div>
       )}
-      <Button
-        variant="outline"
-        className="se-profile-media-add"
-        disabled={busy}
-        onClick={() => photosInput.current?.click()}
-      >
-        <Camera size={16} aria-hidden="true" />
-        {busy ? 'Adding…' : 'Add photos'}
-      </Button>
+      {canEdit && (
+        <Button
+          variant="outline"
+          className="se-profile-media-add"
+          disabled={busy}
+          onClick={openInstructionChooser}
+        >
+          <Camera size={16} aria-hidden="true" />
+          {busy ? 'Adding…' : 'Add photo'}
+        </Button>
+      )}
     </section>
   );
   const renderFiles = () => (
@@ -204,7 +270,8 @@ export function CustomerProfileMedia({
                 onClick={(event) => {
                   if (file.type.startsWith('image/')) {
                     event.preventDefault();
-                    openPhoto(file.url, file.name);
+                    setPreview({ url: file.url, name: file.name });
+                    viewer.current?.showModal();
                   }
                 }}
               >
@@ -231,7 +298,7 @@ export function CustomerProfileMedia({
                   </small>
                 </span>
               </a>
-              {!summary && (
+              {!summary && canEdit && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -254,18 +321,22 @@ export function CustomerProfileMedia({
           <p>No attachments yet</p>
         </div>
       )}
-      <Button
-        variant="outline"
-        className="se-profile-media-add"
-        disabled={busy}
-        onClick={() => filesInput.current?.click()}
-      >
-        <Paperclip size={16} aria-hidden="true" />
-        {busy ? 'Adding…' : 'Add attachment'}
-      </Button>
-      <p className="se-profile-media-note">
-        PDF, Word, Excel, PowerPoint or text · Up to 10 MB each
-      </p>
+      {canEdit && (
+        <>
+          <Button
+            variant="outline"
+            className="se-profile-media-add"
+            disabled={busy}
+            onClick={() => filesInput.current?.click()}
+          >
+            <Paperclip size={16} aria-hidden="true" />
+            {busy ? 'Adding…' : 'Add attachment'}
+          </Button>
+          <p className="se-profile-media-note">
+            PDF, Word, Excel, PowerPoint or text · Up to 10 MB each
+          </p>
+        </>
+      )}
     </section>
   );
   const content = summary ? (
@@ -314,14 +385,78 @@ export function CustomerProfileMedia({
         ref={photosInput}
         type="file"
         hidden
-        multiple
         accept="image/jpeg,image/png,image/webp"
         aria-label="Choose customer photos"
         onChange={(event) => {
-          void addFiles(event.target.files, true);
+          const instructionLabel = pendingInstructionRef.current;
+          pendingInstructionRef.current = null;
+          void addFiles(event.target.files, true, instructionLabel);
           event.target.value = '';
         }}
       />
+      <dialog
+        ref={instructionDialog}
+        className="se-photo-instruction-dialog"
+        aria-labelledby={`${id}-instruction-title`}
+        onClose={() => {
+          /* Preserve pendingInstructionRef if triggered before file selection. */
+        }}
+      >
+        <header>
+          <div>
+            <h2 id={`${id}-instruction-title`}>Choose Photo Instruction</h2>
+            <p>Select the shot guide before taking or adding a photo.</p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close photo instruction chooser"
+            onClick={() => {
+              pendingInstructionRef.current = null;
+              instructionDialog.current?.close();
+            }}
+          >
+            <X size={18} />
+          </Button>
+        </header>
+        <div className="se-photo-instruction-list">
+          {PHOTO_INSTRUCTIONS.map((item) => {
+            const StepIcon = item.icon;
+            const hasPhoto = photos.some(
+              (photo) =>
+                photo.name === item.label ||
+                photo.name.startsWith(`${item.label} (`),
+            );
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`se-photo-instruction-option ${hasPhoto ? 'is-captured' : ''}`}
+                onClick={() => chooseInstruction(item.label)}
+              >
+                <span className="se-photo-instruction-icon" aria-hidden="true">
+                  <StepIcon size={18} />
+                </span>
+                <span className="se-photo-instruction-copy">
+                  <strong>{item.label}</strong>
+                  <small>{item.instruction}</small>
+                </span>
+                {hasPhoto ? (
+                  <span className="se-photo-instruction-badge">
+                    <Check size={12} aria-hidden="true" /> Added
+                  </span>
+                ) : (
+                  <ChevronRight
+                    size={16}
+                    className="se-photo-instruction-chevron"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </dialog>
       <input
         ref={filesInput}
         type="file"

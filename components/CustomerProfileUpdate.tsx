@@ -351,6 +351,9 @@ export function CustomerProfileUpdate({
     },
   ];
   const reviewPhoto = changes.image || customer.image;
+  const requiresProfilePhoto =
+    !reviewPhoto &&
+    !pendingRequests.some((request) => 'image' in request.changes);
   const identityChanged =
     'image' in changes || 'name' in changes || 'khmerName' in changes;
   const changeValue = (key: keyof CorrectionValues, value: string) => {
@@ -362,6 +365,10 @@ export function CustomerProfileUpdate({
     setError('');
     if (hasAddressChanges && !location) {
       setError('Select a corrected map location.');
+      return;
+    }
+    if (requiresProfilePhoto) {
+      setError('Upload a profile photo before submitting updates.');
       return;
     }
     if (!count || !reason.trim()) {
@@ -1070,7 +1077,7 @@ export function CustomerProfileUpdate({
                 disabled={
                   saving ||
                   addressLookupBusy ||
-                  (!onSaveDraft && (!count || !reason.trim()))
+                  (!onSaveDraft && (!count || !reason.trim() || requiresProfilePhoto))
                 }
               >
                 {addressLookupBusy

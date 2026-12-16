@@ -53,6 +53,14 @@
 .se-v1-review-footer { flex-shrink:0; padding:12px 16px max(16px, env(safe-area-inset-bottom)); background:white; border-top:1px solid #e4e7db; box-shadow:0 -4px 18px #00000005; }
 .se-v1-review-footer button { min-height:48px; border-radius:999px; }
 .se-v1-photo-wrap { position:relative; flex-shrink:0; width:64px; height:64px; }
+.se-v1-photo-wrap.is-required .se-profile-v1-photo-fallback { border:1.5px dashed #b49a00; background:#fbf7e4; color:#9c8500; }
+.se-v1-photo-required-banner { display:flex; align-items:center; gap:10px; margin:0 0 16px; padding:10px 12px; border:1px solid #eadba6; border-radius:12px; background:#fffbeb; color:#806d18; }
+.se-v1-photo-required-banner > svg { flex-shrink:0; color:#b49a00; }
+.se-v1-photo-required-banner > div { flex:1; min-width:0; }
+.se-v1-photo-required-banner strong { display:block; font-size:12px; font-weight:600; color:#5e4f0e; }
+.se-v1-photo-required-banner p { margin:2px 0 0; font-size:11px; line-height:1.4; color:#86762d; }
+.se-v1-photo-required-banner .se-v1-photo-upload-btn { flex-shrink:0; border-color:#d8c57c; background:white; color:#8c7700; font-size:11px; font-weight:600; }
+.se-v1-review-photo-hint { margin:0 0 8px; text-align:center; font-size:11px; font-weight:500; color:#9e7d09; }
 .se-profile-v1 .se-v1-photo-camera { position:absolute; bottom:-5px; right:-5px; display:grid; place-items:center; width:28px; height:28px; border:2px solid white; border-radius:50%; background:#b49a00; color:white; }
 .se-v1-photo-camera:disabled { opacity:.5; }
 .se-v1-photo-error { margin:0 0 14px; color:#b44a38; font-size:12px; }

@@ -292,6 +292,7 @@ const khmer: Record<string, string> = {
   'You can log back in anytime to check your approval.':
     'អ្នកអាចចូលគណនីម្ដងទៀតគ្រប់ពេល ដើម្បីពិនិត្យការអនុម័ត។',
   'Back to login': 'ត្រឡប់ទៅចូលគណនី',
+  'Back to register': 'ត្រឡប់ទៅចុះឈ្មោះ',
   'View approval status': 'មើលស្ថានភាពអនុម័ត',
   Approved: 'បានអនុម័ត',
   'Not approved': 'មិនបានអនុម័ត',
