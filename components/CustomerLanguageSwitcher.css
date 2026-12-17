@@ -19,13 +19,12 @@
   outline: 2px solid #a18b00;
   outline-offset: 3px;
 }
-/* Keep Latin text and numeric metrics in the same font in both languages.
-   Khmer glyphs use the preloaded Khmer fallback without changing the layout. */
+/* Use Kantumruy Pro consistently for both Khmer and Latin copy. */
 .customer-store {
   width: 100%;
   min-width: 0;
   align-self: stretch;
-  font-family: var(--font-inter), var(--font-kantumruy), sans-serif;
+  font-family: var(--font-kantumruy), 'Kantumruy Pro', var(--font-inter), sans-serif;
 }
 .customer-store :is(button, input, textarea, select) {
   font-family: inherit;

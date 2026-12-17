@@ -11,7 +11,7 @@ const inter = Inter({
 });
 
 const kantumruyPro = Kantumruy_Pro({
-  subsets: ['khmer'],
+  subsets: ['khmer', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-kantumruy',
   display: 'swap',
@@ -29,8 +29,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${kantumruyPro.variable}`}>
-      <body className={`${inter.className} font-sans`}>{children}</body>
+    <html lang="en" className={`${kantumruyPro.variable} ${inter.variable}`}>
+      <body className={`${kantumruyPro.className} font-sans`}>{children}</body>
     </html>
   );
 }

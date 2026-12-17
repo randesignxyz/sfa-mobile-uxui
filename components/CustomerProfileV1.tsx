@@ -325,7 +325,7 @@ export function CustomerProfileV1({
         canEdit={editing}
         onBack={() => setMediaPage(null)}
         customerName={customer.name}
-        profilePhoto={displayedPhoto}
+        profilePhoto={hasDisplayedPhoto ? displayedPhoto : undefined}
         attachments={attachments}
         onAttachmentsChange={onAttachmentsChange}
       />
@@ -755,7 +755,7 @@ export function CustomerProfileV1({
           canEdit={editing}
           onOpenAll={setMediaPage}
           customerName={customer.name}
-          profilePhoto={displayedPhoto}
+          profilePhoto={hasDisplayedPhoto ? displayedPhoto : undefined}
           attachments={attachments}
           onAttachmentsChange={onAttachmentsChange}
         />

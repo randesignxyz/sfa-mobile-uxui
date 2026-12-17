@@ -8,6 +8,7 @@ import {
   ChevronRight,
   FileText,
   ImagePlus,
+  Info,
   Paperclip,
   X,
 } from 'lucide-react';
@@ -17,10 +18,36 @@ import type { ProspectAttachment } from './CustomerProfileV2';
 import './CustomerProfileMedia.css';
 
 const PHOTO_INSTRUCTIONS = [
-  { id: 'storefront-sign', label: 'Storefront Sign' },
-  { id: 'left-view', label: 'Left View' },
-  { id: 'right-view', label: 'Right View' },
-  { id: 'street-view', label: 'Street View' },
+  {
+    id: 'storefront-front',
+    label: 'រូបខាងមុខហាង',
+    tip: 'រូបភាពហាង (Profile Picture)៖ ត្រូវថតនៅខាងមុខហាងឱ្យបានច្បាស់។',
+  },
+  {
+    id: 'storefront-surroundings',
+    label: 'រូបខាងមុខហាង និងជំវិញ',
+    tip: 'រូបភាពខាងមុខហាង៖ បង្ហាញហាងនៅជុំវិញ ឬហាងដែលនៅក្បែរ។',
+  },
+  {
+    id: 'our-and-competitor-display',
+    label: 'ទីតាំងលក់ផលិតផលយើង និងគូប្រកួតប្រជែង',
+    tip: 'បង្ហាញទីតាំងដែលនឹងលក់ផលិតផល យើង និង ផលិតផលគូប្រកួតដែលកំពុងដាក់លក់',
+  },
+  {
+    id: 'general-display',
+    label: 'ទីតាំងលក់ផលិតផលទូទៅ',
+    tip: 'បង្ហាញផលិតផលដែលកំពុងលក់នៅក្នុងហាងលក់ស្រាប់',
+  },
+  {
+    id: 'warehouse',
+    label: 'ឃ្លាំង',
+    tip: 'ថតកន្លែងស្តុកទំនិញ ឬឃ្លាំងខាងក្រោយហាង ដើម្បីបង្ហាញស្ថានភាពស្តុក។',
+  },
+  {
+    id: 'additional-other',
+    label: 'រូបបន្ថែមផ្សេង',
+    tip: 'ថតរូបភាពបន្ថែមផ្សេងៗ ដូចជា ទូរក្លាសេ ផ្លាកផ្សព្វផ្សាយ ឬចំណុចសំខាន់ៗទៀត។',
+  },
 ] as const;
 
 type PhotoInstructionId = (typeof PHOTO_INSTRUCTIONS)[number]['id'];
@@ -41,7 +68,7 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {viewId === 'storefront-sign' && (
+      {viewId === 'storefront-front' && (
         <>
           <path
             d="M32 36L40 24H120L128 36H32Z"
@@ -101,106 +128,60 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
           <rect x="101" y="48" width="14" height="16" rx="2" fill="#f3f4ee" />
         </>
       )}
-      {viewId === 'left-view' && (
-        <>
-          <polygon
-            points="28,32 76,20 76,84 28,74"
-            fill="#f6edd0"
-            stroke="#b49a00"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="76,20 130,34 130,74 76,84"
-            fill="#ffffff"
-            stroke="#c7cabd"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="38,38 66,32 66,44 38,48"
-            fill="#ffffff"
-            stroke="#b49a00"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          <rect x="88" y="42" width="18" height="24" rx="2" fill="#f2f3ec" />
-          <path
-            d="M24 88H56M48 83L56 88L48 93"
-            stroke="#9c8500"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
-      {viewId === 'right-view' && (
-        <>
-          <polygon
-            points="30,34 84,20 84,84 30,74"
-            fill="#ffffff"
-            stroke="#c7cabd"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="84,20 132,32 132,74 84,84"
-            fill="#f6edd0"
-            stroke="#b49a00"
-            strokeWidth="1.6"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="94,32 122,38 122,48 94,44"
-            fill="#ffffff"
-            stroke="#b49a00"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-          />
-          <rect x="54" y="42" width="18" height="24" rx="2" fill="#f2f3ec" />
-          <path
-            d="M136 88H104M112 83L104 88L112 93"
-            stroke="#9c8500"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )}
-      {viewId === 'street-view' && (
+      {viewId === 'storefront-surroundings' && (
         <>
           <rect
-            x="44"
+            x="22"
+            y="34"
+            width="26"
+            height="34"
+            rx="2"
+            fill="#f5f6f0"
+            stroke="#d2d5c9"
+            strokeWidth="1.3"
+          />
+          <rect
+            x="112"
+            y="34"
+            width="26"
+            height="34"
+            rx="2"
+            fill="#f5f6f0"
+            stroke="#d2d5c9"
+            strokeWidth="1.3"
+          />
+          <rect
+            x="48"
             y="22"
-            width="72"
-            height="36"
+            width="64"
+            height="46"
             rx="3"
             fill="#ffffff"
-            stroke="#c7cabd"
+            stroke="#b49a00"
             strokeWidth="1.5"
           />
           <rect
-            x="53"
+            x="56"
             y="27"
-            width="54"
+            width="48"
             height="10"
             rx="2"
             fill="#f6edd0"
             stroke="#b49a00"
-            strokeWidth="1.4"
+            strokeWidth="1.3"
           />
-          <rect x="70" y="42" width="20" height="16" rx="1.5" fill="#eff1e9" />
+          <rect x="70" y="43" width="20" height="25" rx="1.5" fill="#eff1e9" />
           <path
-            d="M18 84L52 63H108L142 84"
+            d="M18 86L44 68H116L142 86"
             stroke="#b7baa8"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
           <line
             x1="80"
-            y1="68"
+            y1="73"
             x2="80"
-            y2="86"
+            y2="88"
             stroke="#9c8500"
             strokeWidth="1.8"
             strokeDasharray="3 3"
@@ -208,7 +189,398 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
           />
         </>
       )}
+      {viewId === 'our-and-competitor-display' && (
+        <>
+          <rect
+            x="24"
+            y="20"
+            width="50"
+            height="64"
+            rx="4"
+            fill="#fffdf3"
+            stroke="#b49a00"
+            strokeWidth="1.6"
+          />
+          <line x1="28" y1="42" x2="70" y2="42" stroke="#d9c97e" strokeWidth="1.4" />
+          <line x1="28" y1="64" x2="70" y2="64" stroke="#d9c97e" strokeWidth="1.4" />
+          <rect x="31" y="27" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect x="44" y="27" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect x="57" y="27" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect x="31" y="49" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect x="44" y="49" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect x="57" y="49" width="10" height="12" rx="1.5" fill="#e6cf6b" />
+          <rect
+            x="86"
+            y="20"
+            width="50"
+            height="64"
+            rx="4"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+          />
+          <line x1="90" y1="42" x2="132" y2="42" stroke="#d6d9ce" strokeWidth="1.4" />
+          <line x1="90" y1="64" x2="132" y2="64" stroke="#d6d9ce" strokeWidth="1.4" />
+          <rect x="93" y="27" width="10" height="12" rx="1.5" fill="#e5e7de" />
+          <rect x="106" y="27" width="10" height="12" rx="1.5" fill="#e5e7de" />
+          <rect x="119" y="27" width="10" height="12" rx="1.5" fill="#e5e7de" />
+          <rect x="93" y="49" width="10" height="12" rx="1.5" fill="#e5e7de" />
+          <rect x="106" y="49" width="10" height="12" rx="1.5" fill="#e5e7de" />
+          <rect x="119" y="49" width="10" height="12" rx="1.5" fill="#e5e7de" />
+        </>
+      )}
+      {viewId === 'general-display' && (
+        <>
+          <rect
+            x="32"
+            y="18"
+            width="96"
+            height="68"
+            rx="4"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+          />
+          <line x1="36" y1="41" x2="124" y2="41" stroke="#d5d8cc" strokeWidth="1.6" />
+          <line x1="36" y1="63" x2="124" y2="63" stroke="#d5d8cc" strokeWidth="1.6" />
+          <rect x="42" y="25" width="14" height="13" rx="2" fill="#f3ebc4" stroke="#b49a00" strokeWidth="1.2" />
+          <rect x="62" y="25" width="14" height="13" rx="2" fill="#eceee5" />
+          <rect x="82" y="25" width="14" height="13" rx="2" fill="#eceee5" />
+          <rect x="102" y="25" width="14" height="13" rx="2" fill="#f3ebc4" stroke="#b49a00" strokeWidth="1.2" />
+          <rect x="42" y="47" width="14" height="13" rx="2" fill="#eceee5" />
+          <rect x="62" y="47" width="14" height="13" rx="2" fill="#f3ebc4" stroke="#b49a00" strokeWidth="1.2" />
+          <rect x="82" y="47" width="14" height="13" rx="2" fill="#eceee5" />
+          <rect x="102" y="47" width="14" height="13" rx="2" fill="#eceee5" />
+        </>
+      )}
+      {viewId === 'warehouse' && (
+        <>
+          <path
+            d="M26 42L80 18L134 42V84H26V42Z"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="40"
+            y="46"
+            width="80"
+            height="38"
+            rx="2"
+            fill="#faf9f4"
+            stroke="#d4d6ca"
+            strokeWidth="1.3"
+          />
+          <rect
+            x="48"
+            y="64"
+            width="20"
+            height="16"
+            rx="2"
+            fill="#f4ebc1"
+            stroke="#b49a00"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="70"
+            y="64"
+            width="20"
+            height="16"
+            rx="2"
+            fill="#f4ebc1"
+            stroke="#b49a00"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="59"
+            y="48"
+            width="20"
+            height="16"
+            rx="2"
+            fill="#fff8dc"
+            stroke="#b49a00"
+            strokeWidth="1.4"
+          />
+          <rect
+            x="92"
+            y="58"
+            width="20"
+            height="22"
+            rx="2"
+            fill="#eceee5"
+            stroke="#b7baa8"
+            strokeWidth="1.3"
+          />
+        </>
+      )}
+      {viewId === 'additional-other' && (
+        <>
+          <rect
+            x="40"
+            y="24"
+            width="80"
+            height="58"
+            rx="6"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx="60"
+            cy="42"
+            r="6"
+            fill="#f6edd0"
+            stroke="#b49a00"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M46 74L68 54L84 68L98 56L114 74H46Z"
+            fill="#f1f2ea"
+            stroke="#b7baa8"
+            strokeWidth="1.3"
+            strokeLinejoin="round"
+          />
+          <circle
+            cx="114"
+            cy="28"
+            r="11"
+            fill="#fff8dc"
+            stroke="#b49a00"
+            strokeWidth="1.5"
+          />
+          <path
+            d="M114 23V33M109 28H119"
+            stroke="#8e7800"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+        </>
+      )}
     </svg>
+  );
+}
+
+function PhotoGuideFloorPlan({ storeName }: { storeName: string }) {
+  const cameras: Array<{
+    num: string;
+    id: PhotoInstructionId;
+    bx: number;
+    by: number;
+    camX: number;
+    camY: number;
+    rays: string[];
+  }> = [
+      {
+        num: '1',
+        id: 'storefront-front',
+        bx: 170,
+        by: 135,
+        camX: 170,
+        camY: 147,
+        rays: ['M170 126 L116 108', 'M170 126 L224 108', 'M170 126 L170 108'],
+      },
+      {
+        num: '2',
+        id: 'storefront-surroundings',
+        bx: 310,
+        by: 137,
+        camX: 310,
+        camY: 122,
+        rays: ['M301 130 L232 108', 'M301 135 L194 135'],
+      },
+      {
+        num: '3',
+        id: 'our-and-competitor-display',
+        bx: 170,
+        by: 105,
+        camX: 170,
+        camY: 91,
+        rays: ['M170 86 L151 64', 'M170 86 L189 64'],
+      },
+      {
+        num: '4',
+        id: 'general-display',
+        bx: 132,
+        by: 81,
+        camX: 132,
+        camY: 67,
+        rays: ['M141 81 L209 62', 'M141 81 L209 92'],
+      },
+    ];
+
+  return (
+    <div className="se-photo-guide-overview">
+      <svg
+        viewBox="0 0 340 194"
+        className="se-photo-guide-map-svg"
+        aria-label="Outlet photo angle layout guide (1 to 4)"
+      >
+        <text
+          x="170"
+          y="15"
+          textAnchor="middle"
+          fontSize="11"
+          fontWeight="700"
+          fill="#22261e"
+          lang="km"
+        >
+          {storeName || 'ហាងលក់ទំនិញ'}
+        </text>
+
+        {/* Left neighbor building */}
+        <rect
+          x="22"
+          y="24"
+          width="86"
+          height="84"
+          rx="2"
+          fill="#ffffff"
+          stroke="#b9bcb2"
+          strokeWidth="1.2"
+        />
+
+        {/* Target outlet building */}
+        <rect
+          x="116"
+          y="24"
+          width="108"
+          height="84"
+          rx="2"
+          fill="#f6fbff"
+          stroke="#139ce0"
+          strokeWidth="2.8"
+        />
+
+        {/* Display shelves inside center outlet */}
+        <rect
+          x="152"
+          y="55"
+          width="36"
+          height="7"
+          rx="1.5"
+          fill="#e2eff8"
+          stroke="#8fb8d4"
+          strokeWidth="0.9"
+        />
+        <rect
+          x="211"
+          y="58"
+          width="8"
+          height="36"
+          rx="1.5"
+          fill="#e2eff8"
+          stroke="#8fb8d4"
+          strokeWidth="0.9"
+        />
+
+        {/* Right neighbor building */}
+        <rect
+          x="232"
+          y="24"
+          width="86"
+          height="84"
+          rx="2"
+          fill="#ffffff"
+          stroke="#b9bcb2"
+          strokeWidth="1.2"
+        />
+
+        {/* Road / Street */}
+        <rect x="16" y="156" width="308" height="30" fill="#f7f7f2" />
+        <line
+          x1="16"
+          y1="156"
+          x2="324"
+          y2="156"
+          stroke="#6d7068"
+          strokeWidth="1.6"
+        />
+        <line
+          x1="16"
+          y1="186"
+          x2="324"
+          y2="186"
+          stroke="#6d7068"
+          strokeWidth="1.6"
+        />
+        <text
+          x="170"
+          y="175"
+          textAnchor="middle"
+          fontSize="11.5"
+          fontWeight="600"
+          fill="#2c3026"
+          lang="km"
+        >
+          ផ្លូវ
+        </text>
+
+        {/* Camera angle rays */}
+        {cameras.map((cam) => (
+          <g key={`${cam.id}-rays`}>
+            {cam.rays.map((d) => (
+              <path
+                key={d}
+                d={d}
+                fill="none"
+                stroke="#7b7ee0"
+                strokeWidth="1.15"
+                strokeDasharray="2.2 2.2"
+              />
+            ))}
+          </g>
+        ))}
+
+        {/* Numbered camera badges */}
+        {cameras.map((cam) => (
+          <g key={cam.id}>
+            {/* Mini camera glyph */}
+            <g transform={`translate(${cam.camX - 7}, ${cam.camY - 5})`}>
+              <rect
+                x="0"
+                y="2"
+                width="14"
+                height="9"
+                rx="2"
+                fill="#ffffff"
+                stroke="#23598a"
+                strokeWidth="1.1"
+              />
+              <path
+                d="M4 2L5.2 0.3H8.8L10 2"
+                fill="#ffffff"
+                stroke="#23598a"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+              />
+              <circle cx="7" cy="6.5" r="2.2" fill="#23598a" />
+            </g>
+            {/* Number square */}
+            <rect
+              x={cam.bx - 7.5}
+              y={cam.by - 7.5}
+              width="15"
+              height="15"
+              rx="2.5"
+              fill="#ffffff"
+              stroke="#6b6f6a"
+              strokeWidth="1.6"
+            />
+            <text
+              x={cam.bx}
+              y={cam.by + 3.5}
+              textAnchor="middle"
+              fontSize="10"
+              fontWeight="700"
+              fill="#262922"
+            >
+              {cam.num}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -241,6 +613,8 @@ export function CustomerProfileMedia({
   const [selectedGuidePhotoByView, setSelectedGuidePhotoByView] = useState<
     Partial<Record<PhotoInstructionId, string>>
   >({});
+  const [openTooltipViewId, setOpenTooltipViewId] =
+    useState<PhotoInstructionId | null>(null);
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(
     null,
   );
@@ -251,17 +625,41 @@ export function CustomerProfileMedia({
     (item) => !item.type.startsWith('image/'),
   );
   const documentAccept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
-  const capturedAngleCount = PHOTO_INSTRUCTIONS.filter((item) =>
-    photos.some(
-      (photo) =>
-        photo.name === item.label || photo.name.startsWith(`${item.label} (`),
-    ),
-  ).length;
+  const getGuidePhotosForView = (
+    item: (typeof PHOTO_INSTRUCTIONS)[number],
+  ) => {
+    const uploaded = photos
+      .filter(
+        (photo) =>
+          photo.name === item.label || photo.name.startsWith(`${item.label} (`),
+      )
+      .map((photo) => ({ ...photo, isSyncedProfile: false }));
+    if (item.id === 'storefront-front' && profilePhoto) {
+      return [
+        {
+          id: 'profile-photo',
+          name: `${item.label} (Profile)`,
+          url: profilePhoto,
+          isSyncedProfile: true,
+        },
+        ...uploaded,
+      ];
+    }
+    return uploaded;
+  };
+  const capturedViewIds = new Set<PhotoInstructionId>(
+    PHOTO_INSTRUCTIONS.filter((item) =>
+      getGuidePhotosForView(item).length > 0,
+    ).map((item) => item.id),
+  );
+  const capturedAngleCount = capturedViewIds.size;
   const openInstructionChooser = () => {
     if (busy) return;
+    setOpenTooltipViewId(null);
     setInstructionPageOpen(true);
   };
   const chooseInstruction = (label: string) => {
+    setOpenTooltipViewId(null);
     pendingInstructionRef.current = label;
     photosInput.current?.click();
   };
@@ -376,7 +774,7 @@ export function CustomerProfileMedia({
     <section className="se-profile-media-card" aria-label="Customer photos">
       {photoItems.length ? (
         <div className="se-profile-media-grid">
-          {(summary ? photoItems.slice(0, 4) : photoItems).map((photo) => (
+          {(summary ? photoItems.slice(0, 6) : photoItems).map((photo) => (
             <div className="se-profile-media-photo-item" key={photo.id}>
               <button
                 type="button"
@@ -603,17 +1001,16 @@ export function CustomerProfileMedia({
             </div>
           </header>
           <div className="se-photo-guide-body">
+            <PhotoGuideFloorPlan storeName={customerName} />
             <div className="se-photo-guide-grid">
-              {PHOTO_INSTRUCTIONS.map((item) => {
-                const matchingPhotos = photos.filter(
-                  (photo) =>
-                    photo.name === item.label ||
-                    photo.name.startsWith(`${item.label} (`),
-                );
+              {PHOTO_INSTRUCTIONS.map((item, index) => {
+                const matchingPhotos = getGuidePhotosForView(item);
                 const latestPhoto =
                   matchingPhotos.find(
                     (photo) => photo.id === selectedGuidePhotoByView[item.id],
                   ) || matchingPhotos[matchingPhotos.length - 1];
+                const isTooltipOpen = openTooltipViewId === item.id;
+                const tooltipId = `${id}-tip-${item.id}`;
                 return (
                   <div
                     key={item.id}
@@ -631,6 +1028,11 @@ export function CustomerProfileMedia({
                               : `Take ${item.label} photo`
                           }
                           onClick={() => {
+                            if (isTooltipOpen) {
+                              setOpenTooltipViewId(null);
+                              return;
+                            }
+                            setOpenTooltipViewId(null);
                             if (latestPhoto) {
                               setPreview({
                                 url: latestPhoto.url,
@@ -654,6 +1056,37 @@ export function CustomerProfileMedia({
                             <PhotoGuideIllustration viewId={item.id} />
                           )}
                         </button>
+                        <button
+                          type="button"
+                          className={`se-photo-guide-info-btn ${isTooltipOpen ? 'is-open' : ''}`}
+                          aria-label={`Photo info for ${item.label}`}
+                          aria-expanded={isTooltipOpen}
+                          aria-controls={tooltipId}
+                          title={item.tip}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpenTooltipViewId((current) =>
+                              current === item.id ? null : item.id,
+                            );
+                          }}
+                          onBlur={() =>
+                            setOpenTooltipViewId((current) =>
+                              current === item.id ? null : current,
+                            )
+                          }
+                        >
+                          <Info size={15} strokeWidth={2.1} aria-hidden="true" />
+                        </button>
+                        {isTooltipOpen && (
+                          <div
+                            id={tooltipId}
+                            role="tooltip"
+                            className="se-photo-guide-tooltip"
+                            lang="km"
+                          >
+                            {item.tip}
+                          </div>
+                        )}
                         {matchingPhotos.length > 1 && (
                           <fieldset
                             className="se-photo-guide-thumbs"
@@ -689,7 +1122,10 @@ export function CustomerProfileMedia({
                         )}
                       </div>
                       <div className="se-photo-guide-copy">
-                        <strong>{item.label}</strong>
+                        <strong lang="km">
+                          <span className="se-photo-guide-num">{index + 1}</span>
+                          {item.label}
+                        </strong>
                         <button
                           type="button"
                           className="se-photo-guide-capture-btn"
@@ -701,7 +1137,7 @@ export function CustomerProfileMedia({
                         </button>
                       </div>
                     </div>
-                    {latestPhoto && (
+                    {latestPhoto && !latestPhoto.isSyncedProfile && (
                       <Button
                         type="button"
                         variant="ghost"
