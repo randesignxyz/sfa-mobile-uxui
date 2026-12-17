@@ -11856,7 +11856,7 @@ button.transaction-type-tag {
 }
 
 /* App-wide button shape; keep content cards, input triggers, and tab surfaces rectangular. */
-.phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button):not(.checkout-picker-trigger):not(.checkout-time-slot-btn):not(.checkout-date-quick-picks > button):not(.checkout-calendar button):not(.checkout-sheet-backdrop):not(.cart-swipe-action-btn):not(.se-photo-instruction-option),
+.phone button:not([role='tab']):not(:has(img)):not(.home-kpi):not(.report-version-preset-card):not(.promo-type-card):not(.se-profile-media-photo):not(.se-outlet-avatar):not(.se-profile-photo-grid > button):not(.checkout-picker-trigger):not(.checkout-time-slot-btn):not(.checkout-date-quick-picks > button):not(.checkout-calendar button):not(.checkout-sheet-backdrop):not(.cart-swipe-action-btn):not(.se-photo-guide-preview-btn):not(.se-photo-guide-thumb-btn):not(.se-photo-guide-remove),
 .device-settings-toolbar button {
   border-radius: 9999px !important;
 }
