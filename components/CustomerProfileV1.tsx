@@ -34,7 +34,7 @@ import {
 import type { Customer } from './CustomersScreen';
 import { profileCorrectionLabel } from '@/lib/customer-profile-update';
 import { DeviceStatusBar } from './DeviceStatusBar';
-import { customerRequest } from '@/lib/customer-api';
+import { customerRequest, mergeSyncedCustomer } from '@/lib/customer-api';
 import './CustomerProfileV1.css';
 
 type Update = Omit<ProfileUpdateRequest, 'status'> & {
@@ -205,8 +205,10 @@ export function CustomerProfileV1({
         ]);
         if (!active) return;
         setCustomer(
-          data.customers.find((c) => c.id === suppliedCustomer.id) ||
+          mergeSyncedCustomer(
             suppliedCustomer,
+            data.customers.find((c) => c.id === suppliedCustomer.id),
+          ),
         );
         setUpdates(
           history.requests.filter((r) => r.customerId === suppliedCustomer.id),

@@ -14,10 +14,18 @@ import {
 } from 'lucide-react';
 import { DeviceStatusBar } from './DeviceStatusBar';
 import { Button } from './ui/button';
+import { useSettings } from '@/context/SettingsContext';
 import type { ProspectAttachment } from './CustomerProfileV2';
 import './CustomerProfileMedia.css';
 
-const PHOTO_INSTRUCTIONS = [
+const PHOTO_INSTRUCTIONS_V1 = [
+  { id: 'storefront-sign', label: 'Storefront Sign' },
+  { id: 'left-view', label: 'Left View' },
+  { id: 'right-view', label: 'Right View' },
+  { id: 'street-view', label: 'Street View' },
+] as const;
+
+const PHOTO_INSTRUCTIONS_V2 = [
   {
     id: 'storefront-front',
     label: 'រូបខាងមុខហាង',
@@ -50,7 +58,16 @@ const PHOTO_INSTRUCTIONS = [
   },
 ] as const;
 
-type PhotoInstructionId = (typeof PHOTO_INSTRUCTIONS)[number]['id'];
+type PhotoInstructionV2Id = (typeof PHOTO_INSTRUCTIONS_V2)[number]['id'];
+type PhotoInstructionId =
+  | (typeof PHOTO_INSTRUCTIONS_V1)[number]['id']
+  | PhotoInstructionV2Id;
+
+type PhotoInstructionItem = {
+  id: PhotoInstructionId;
+  label: string;
+  tip?: string;
+};
 
 function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
   return (
@@ -68,7 +85,7 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {viewId === 'storefront-front' && (
+      {(viewId === 'storefront-front' || viewId === 'storefront-sign') && (
         <>
           <path
             d="M32 36L40 24H120L128 36H32Z"
@@ -126,6 +143,113 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
           />
           <rect x="45" y="48" width="14" height="16" rx="2" fill="#f3f4ee" />
           <rect x="101" y="48" width="14" height="16" rx="2" fill="#f3f4ee" />
+        </>
+      )}
+      {viewId === 'left-view' && (
+        <>
+          <polygon
+            points="28,32 76,20 76,84 28,74"
+            fill="#f6edd0"
+            stroke="#b49a00"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="76,20 130,34 130,74 76,84"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="38,38 66,32 66,44 38,48"
+            fill="#ffffff"
+            stroke="#b49a00"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <rect x="88" y="42" width="18" height="24" rx="2" fill="#f2f3ec" />
+          <path
+            d="M24 88H56M48 83L56 88L48 93"
+            stroke="#9c8500"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+      {viewId === 'right-view' && (
+        <>
+          <polygon
+            points="30,34 84,20 84,84 30,74"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="84,20 132,32 132,74 84,84"
+            fill="#f6edd0"
+            stroke="#b49a00"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="94,32 122,38 122,48 94,44"
+            fill="#ffffff"
+            stroke="#b49a00"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+          <rect x="54" y="42" width="18" height="24" rx="2" fill="#f2f3ec" />
+          <path
+            d="M136 88H104M112 83L104 88L112 93"
+            stroke="#9c8500"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </>
+      )}
+      {viewId === 'street-view' && (
+        <>
+          <rect
+            x="44"
+            y="22"
+            width="72"
+            height="36"
+            rx="3"
+            fill="#ffffff"
+            stroke="#c7cabd"
+            strokeWidth="1.5"
+          />
+          <rect
+            x="53"
+            y="27"
+            width="54"
+            height="10"
+            rx="2"
+            fill="#f6edd0"
+            stroke="#b49a00"
+            strokeWidth="1.4"
+          />
+          <rect x="70" y="42" width="20" height="16" rx="1.5" fill="#eff1e9" />
+          <path
+            d="M18 84L52 63H108L142 84"
+            stroke="#b7baa8"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <line
+            x1="80"
+            y1="68"
+            x2="80"
+            y2="86"
+            stroke="#9c8500"
+            strokeWidth="1.8"
+            strokeDasharray="3 3"
+            strokeLinecap="round"
+          />
         </>
       )}
       {viewId === 'storefront-surroundings' && (
@@ -364,7 +488,7 @@ function PhotoGuideIllustration({ viewId }: { viewId: PhotoInstructionId }) {
 function PhotoGuideFloorPlan({ storeName }: { storeName: string }) {
   const cameras: Array<{
     num: string;
-    id: PhotoInstructionId;
+    id: PhotoInstructionV2Id;
     bx: number;
     by: number;
     camX: number;
@@ -605,6 +729,11 @@ export function CustomerProfileMedia({
   onAttachmentsChange,
 }: Props) {
   const id = useId();
+  const { addPhotoVersion } = useSettings();
+  const isV2 = addPhotoVersion === 'v2';
+  const photoInstructions: readonly PhotoInstructionItem[] = isV2
+    ? PHOTO_INSTRUCTIONS_V2
+    : PHOTO_INSTRUCTIONS_V1;
   const photosInput = useRef<HTMLInputElement>(null);
   const filesInput = useRef<HTMLInputElement>(null);
   const viewer = useRef<HTMLDialogElement>(null);
@@ -625,16 +754,14 @@ export function CustomerProfileMedia({
     (item) => !item.type.startsWith('image/'),
   );
   const documentAccept = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv';
-  const getGuidePhotosForView = (
-    item: (typeof PHOTO_INSTRUCTIONS)[number],
-  ) => {
+  const getGuidePhotosForView = (item: PhotoInstructionItem) => {
     const uploaded = photos
       .filter(
         (photo) =>
           photo.name === item.label || photo.name.startsWith(`${item.label} (`),
       )
       .map((photo) => ({ ...photo, isSyncedProfile: false }));
-    if (item.id === 'storefront-front' && profilePhoto) {
+    if (isV2 && item.id === 'storefront-front' && profilePhoto) {
       return [
         {
           id: 'profile-photo',
@@ -647,12 +774,9 @@ export function CustomerProfileMedia({
     }
     return uploaded;
   };
-  const capturedViewIds = new Set<PhotoInstructionId>(
-    PHOTO_INSTRUCTIONS.filter((item) =>
-      getGuidePhotosForView(item).length > 0,
-    ).map((item) => item.id),
-  );
-  const capturedAngleCount = capturedViewIds.size;
+  const capturedAngleCount = photoInstructions.filter(
+    (item) => getGuidePhotosForView(item).length > 0,
+  ).length;
   const openInstructionChooser = () => {
     if (busy) return;
     setOpenTooltipViewId(null);
@@ -740,7 +864,7 @@ export function CustomerProfileMedia({
       );
       onAttachmentsChange([...attachments, ...added]);
       if (instructionLabel) {
-        const matchedInstruction = PHOTO_INSTRUCTIONS.find(
+        const matchedInstruction = photoInstructions.find(
           (item) => item.label === instructionLabel,
         );
         if (matchedInstruction) {
@@ -774,7 +898,7 @@ export function CustomerProfileMedia({
     <section className="se-profile-media-card" aria-label="Customer photos">
       {photoItems.length ? (
         <div className="se-profile-media-grid">
-          {(summary ? photoItems.slice(0, 6) : photoItems).map((photo) => (
+          {(summary ? photoItems.slice(0, isV2 ? 6 : 4) : photoItems).map((photo) => (
             <div className="se-profile-media-photo-item" key={photo.id}>
               <button
                 type="button"
@@ -977,7 +1101,7 @@ export function CustomerProfileMedia({
       />
       {instructionPageOpen && (
         <section
-          className="se-photo-guide-page"
+          className={`se-photo-guide-page ${isV2 ? 'is-v2' : ''}`}
           aria-labelledby={`${id}-instruction-title`}
         >
           <header className="se-photo-guide-header">
@@ -996,20 +1120,20 @@ export function CustomerProfileMedia({
               </Button>
               <h1 id={`${id}-instruction-title`}>Add Outlet Photos</h1>
               <span className="se-photo-guide-count">
-                {capturedAngleCount}/{PHOTO_INSTRUCTIONS.length}
+                {capturedAngleCount}/{photoInstructions.length}
               </span>
             </div>
           </header>
           <div className="se-photo-guide-body">
-            <PhotoGuideFloorPlan storeName={customerName} />
+            {isV2 && <PhotoGuideFloorPlan storeName={customerName} />}
             <div className="se-photo-guide-grid">
-              {PHOTO_INSTRUCTIONS.map((item, index) => {
+              {photoInstructions.map((item, index) => {
                 const matchingPhotos = getGuidePhotosForView(item);
                 const latestPhoto =
                   matchingPhotos.find(
                     (photo) => photo.id === selectedGuidePhotoByView[item.id],
                   ) || matchingPhotos[matchingPhotos.length - 1];
-                const isTooltipOpen = openTooltipViewId === item.id;
+                const isTooltipOpen = isV2 && openTooltipViewId === item.id;
                 const tooltipId = `${id}-tip-${item.id}`;
                 return (
                   <div
@@ -1056,36 +1180,40 @@ export function CustomerProfileMedia({
                             <PhotoGuideIllustration viewId={item.id} />
                           )}
                         </button>
-                        <button
-                          type="button"
-                          className={`se-photo-guide-info-btn ${isTooltipOpen ? 'is-open' : ''}`}
-                          aria-label={`Photo info for ${item.label}`}
-                          aria-expanded={isTooltipOpen}
-                          aria-controls={tooltipId}
-                          title={item.tip}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setOpenTooltipViewId((current) =>
-                              current === item.id ? null : item.id,
-                            );
-                          }}
-                          onBlur={() =>
-                            setOpenTooltipViewId((current) =>
-                              current === item.id ? null : current,
-                            )
-                          }
-                        >
-                          <Info size={15} strokeWidth={2.1} aria-hidden="true" />
-                        </button>
-                        {isTooltipOpen && (
-                          <div
-                            id={tooltipId}
-                            role="tooltip"
-                            className="se-photo-guide-tooltip"
-                            lang="km"
-                          >
-                            {item.tip}
-                          </div>
+                        {isV2 && item.tip && (
+                          <>
+                            <button
+                              type="button"
+                              className={`se-photo-guide-info-btn ${isTooltipOpen ? 'is-open' : ''}`}
+                              aria-label={`Photo info for ${item.label}`}
+                              aria-expanded={isTooltipOpen}
+                              aria-controls={tooltipId}
+                              title={item.tip}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setOpenTooltipViewId((current) =>
+                                  current === item.id ? null : item.id,
+                                );
+                              }}
+                              onBlur={() =>
+                                setOpenTooltipViewId((current) =>
+                                  current === item.id ? null : current,
+                                )
+                              }
+                            >
+                              <Info size={15} strokeWidth={2.1} aria-hidden="true" />
+                            </button>
+                            {isTooltipOpen && (
+                              <div
+                                id={tooltipId}
+                                role="tooltip"
+                                className="se-photo-guide-tooltip"
+                                lang="km"
+                              >
+                                {item.tip}
+                              </div>
+                            )}
+                          </>
                         )}
                         {matchingPhotos.length > 1 && (
                           <fieldset
@@ -1122,8 +1250,12 @@ export function CustomerProfileMedia({
                         )}
                       </div>
                       <div className="se-photo-guide-copy">
-                        <strong lang="km">
-                          <span className="se-photo-guide-num">{index + 1}</span>
+                        <strong lang={isV2 ? 'km' : undefined}>
+                          {isV2 && (
+                            <span className="se-photo-guide-num">
+                              {index + 1}
+                            </span>
+                          )}
                           {item.label}
                         </strong>
                         <button

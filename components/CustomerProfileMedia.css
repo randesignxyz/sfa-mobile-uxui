@@ -423,6 +423,10 @@
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
+.se-photo-guide-page:not(.is-v2) .se-photo-guide-slot.is-captured .se-photo-guide-card {
+  border-color: #c6dbba;
+}
+
 .se-photo-guide-preview-stage {
   position: relative;
   flex-shrink: 0;

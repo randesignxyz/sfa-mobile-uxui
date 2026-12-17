@@ -59,6 +59,21 @@ export async function customerRequest<T>(
     );
   return data as T;
 }
+
+/** Prefer updated seed photos when an API record still holds a generic demo placeholder. */
+export function mergeSyncedCustomer<
+  T extends { image?: string; photoIsDemo?: boolean },
+>(fallback: T, updated?: T): T {
+  if (!updated) return fallback;
+  if (updated.photoIsDemo && fallback.photoIsDemo === false && fallback.image) {
+    return {
+      ...updated,
+      image: fallback.image,
+      photoIsDemo: false,
+    };
+  }
+  return updated;
+}
 export async function loadApprovedProducts() {
   return customerRequest<{ products: ProductItem[]; topProductIds: number[] }>(
     'products',

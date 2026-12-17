@@ -5,7 +5,7 @@ import './ProspectDetailScreen.css';
 import { CustomerProfileUpdate, profileRequestKey, type ProfileUpdateRequest, type ProfileCorrectionDraft } from './CustomerProfileUpdate';
 import Image from 'next/image';
 import { CustomerAddressEditor } from './CustomerAddressEditor';
-import { customerRequest } from '@/lib/customer-api';
+import { customerRequest, mergeSyncedCustomer } from '@/lib/customer-api';
 import { SE_PROFILE_CORRECTIONS, profileCorrectionLabel, type CorrectionField } from '@/lib/customer-profile-update';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Map, MapPin, Phone, Store, UserRound, Paperclip, Plus, FileText, X, Pencil, Check } from 'lucide-react';
@@ -81,7 +81,7 @@ export function CustomerProfileV2({ customer: suppliedCustomer, onBack, attachme
         ]);
         if (!active) return;
         setProfileRequests(updates.requests.filter(r => r.customerId === suppliedCustomer.id && r.status === 'pending'));
-        setCustomer(data.customers.find(c => c.id === suppliedCustomer.id) || suppliedCustomer);
+        setCustomer(mergeSyncedCustomer(suppliedCustomer, data.customers.find(c => c.id === suppliedCustomer.id)));
         setRequestError('');
       } catch (failure) {
         if (active) setRequestError(failure instanceof Error ? failure.message : 'Could not load update status.');

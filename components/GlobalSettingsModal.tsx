@@ -35,6 +35,8 @@ export function GlobalSettingsModal() {
     setCustomerShopMode,
     customerProfileVersion,
     setCustomerProfileVersion,
+    addPhotoVersion,
+    setAddPhotoVersion,
     customerNavVisibility,
     setCustomerNavVisibility,
     resetCustomerNavigation,
@@ -204,6 +206,7 @@ export function GlobalSettingsModal() {
                   resetReportSettings();
                 } else if (activeSettingsTab === 'customer-profile') {
                   setCustomerProfileVersion('v2');
+                  setAddPhotoVersion('v1');
                 } else if (activeSettingsTab === 'navigation') {
                   resetCustomerNavigation();
                 } else if (activeSettingsTab === 'order') {
@@ -451,6 +454,56 @@ export function GlobalSettingsModal() {
                     <p className="version-preset-desc">
                       Classic General Information layout with contract details
                       and Default, Billing and Shipping address cards.
+                    </p>
+                  </button>
+                </div>
+              </section>
+              <section className="promo-settings-section">
+                <div className="promo-settings-section-header">
+                  <span className="promo-settings-section-title">
+                    ADD PHOTO LAYOUT
+                  </span>
+                  <span className="promo-settings-badge">
+                    {addPhotoVersion.toUpperCase()} active
+                  </span>
+                </div>
+                <div className="report-version-cards-grid">
+                  <button
+                    type="button"
+                    className={`report-version-preset-card ${addPhotoVersion === 'v1' ? 'is-selected' : ''}`}
+                    aria-pressed={addPhotoVersion === 'v1'}
+                    onClick={() => setAddPhotoVersion('v1')}
+                  >
+                    <div className="version-preset-header">
+                      <span className="version-preset-name">
+                        Version 1 · 4-angle classic
+                      </span>
+                      <span className="version-preset-badge v1">
+                        {addPhotoVersion === 'v1' ? 'Active' : 'V1'}
+                      </span>
+                    </div>
+                    <p className="version-preset-desc">
+                      Classic 4-card grid with Storefront Sign, Left View, Right
+                      View and Street View.
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    className={`report-version-preset-card ${addPhotoVersion === 'v2' ? 'is-selected' : ''}`}
+                    aria-pressed={addPhotoVersion === 'v2'}
+                    onClick={() => setAddPhotoVersion('v2')}
+                  >
+                    <div className="version-preset-header">
+                      <span className="version-preset-name">
+                        Version 2 · 6-angle Khmer guide
+                      </span>
+                      <span className="version-preset-badge v2">
+                        {addPhotoVersion === 'v2' ? 'Active' : 'V2'}
+                      </span>
+                    </div>
+                    <p className="version-preset-desc">
+                      Top-down layout map, 6 Khmer categories, profile photo
+                      auto-sync and info tooltips.
                     </p>
                   </button>
                 </div>

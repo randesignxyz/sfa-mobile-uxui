@@ -163,6 +163,8 @@ export interface SettingsContextType {
   shopModeLoaded: boolean;
   customerProfileVersion: 'v1' | 'v2';
   setCustomerProfileVersion: (version: 'v1' | 'v2') => void;
+  addPhotoVersion: 'v1' | 'v2';
+  setAddPhotoVersion: (version: 'v1' | 'v2') => void;
 
   customerNavVisibility: CustomerNavigationVisibility;
   setCustomerNavVisibility: React.Dispatch<
@@ -386,6 +388,24 @@ export function SettingsProvider({
     catch { /* The layout still works when storage is unavailable. */ }
   }, [customerProfileVersion, profileVersionLoaded]);
 
+  const [addPhotoVersion, setAddPhotoVersion] = useState<'v1' | 'v2'>('v1');
+  const [addPhotoVersionLoaded, setAddPhotoVersionLoaded] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = localStorage.getItem('sfa_se_add_photo_version');
+        setAddPhotoVersion(saved === 'v2' ? 'v2' : 'v1');
+      } catch { /* Use V1 by default when storage is unavailable. */ }
+      setAddPhotoVersionLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (!addPhotoVersionLoaded) return;
+    try { localStorage.setItem('sfa_se_add_photo_version', addPhotoVersion); }
+    catch { /* Selection still works when storage is unavailable. */ }
+  }, [addPhotoVersion, addPhotoVersionLoaded]);
+
   // Modal UI state
   const [isGlobalSettingsOpen, setIsGlobalSettingsOpen] = useState(false);
   const [activeSettingsTab, setActiveSettingsTab] =
@@ -424,6 +444,7 @@ export function SettingsProvider({
     setReportSettings(DEFAULT_REPORT_SETTINGS);
     resetCustomerNavigation();
     setCustomerProfileVersion('v2');
+    setAddPhotoVersion('v1');
     setAutoPromotions(true);
     setDefaultUom('Case');
     setEnableNotifications(true);
@@ -463,6 +484,8 @@ export function SettingsProvider({
         shopModeLoaded,
         customerProfileVersion,
         setCustomerProfileVersion,
+        addPhotoVersion,
+        setAddPhotoVersion,
         customerNavVisibility,
         setCustomerNavVisibility,
         resetCustomerNavigation,

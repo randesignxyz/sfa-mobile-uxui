@@ -68,6 +68,15 @@ export function createPrototypeServer({
     ? JSON.parse(readFileSync(databasePath, 'utf8'))
     : { customers: [], orders: [] };
   database.masterCustomers ||= structuredClone(seCustomers);
+  for (const seed of seCustomers) {
+    if (seed.photoIsDemo === false && seed.image) {
+      const existing = database.masterCustomers.find((c) => c.id === seed.id);
+      if (existing && existing.photoIsDemo !== false) {
+        existing.image = seed.image;
+        existing.photoIsDemo = false;
+      }
+    }
+  }
   for (const account of additionalCustomers) {
     const existing = database.masterCustomers.find(c => c.id === account.id);
     if (!existing) database.masterCustomers.push(structuredClone(account));

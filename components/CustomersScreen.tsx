@@ -2,7 +2,7 @@
 
 import './CustomerCard.css';
 import { getCurrentLocation } from '@/lib/current-location';
-import { customerRequest } from '@/lib/customer-api';
+import { customerRequest, mergeSyncedCustomer } from '@/lib/customer-api';
 import additionalCustomers from '@/lib/demo/additional-customers.json';
 import importedCustomers from '@/lib/demo/se-customers.json';
 import './CustomerDiscovery.css';
@@ -1172,7 +1172,7 @@ export function CustomersScreen({
     const reload = async () => {
       try {
         const data = await customerRequest<{ customers: Customer[] }>('customers', 'GET', undefined, 'se');
-        if (active) setSharedCustomers(initialCustomers.map(c => data.customers.find(updated => updated.id === c.id) || c));
+        if (active) setSharedCustomers(initialCustomers.map(c => mergeSyncedCustomer(c, data.customers.find(updated => updated.id === c.id))));
       } catch { /* Profile editor displays connection errors; keep the discovery list available. */ }
     };
     void reload();
